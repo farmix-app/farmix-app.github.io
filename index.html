@@ -1,9 +1,431 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FARMIX 1.0 · Producto mínimo viable</title>
-<style>body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f3f7f4;color:#1b241d;display:flex;min-height:100vh;align-items:center;justify-content:center}
-main{max-width:760px;padding:32px}h1{color:#06440b;margin:0 0 6px;font-size:34px}p{line-height:1.5;color:#3e4a42}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:22px}
-a.c{display:block;text-decoration:none;color:inherit;background:#fff;border-radius:16px;padding:22px;box-shadow:0 6px 20px rgba(6,68,11,.12);border-top:6px solid #06440b}a.c:nth-child(2){border-top-color:#c99a06}
-a.c h2{margin:0 0 6px;color:#06440b;font-size:22px}a.c:hover{transform:translateY(-2px)}small{color:#6b776f}</style></head><body><main>
-<h1>FARMIX 1.0</h1><p>Producto mínimo viable para el apoyo a la gestión integral de residuos en servicios farmacéuticos independientes. Trabajo de grado · Tecnología en Regencia de Farmacia · Universidad de Sucre.</p>
-<div class="g"><a class="c" href="app/"><h2>Aplicación</h2><p>Úsela sin instalar nada: cree una cuenta de prueba y pulse «Ver una demostración» para cargar una droguería con datos simulados.</p></a>
-<a class="c" href="visor/"><h2>Visor técnico</h2><p>Arquitectura, modelo de datos, pruebas, código y resultados del estudio, en modo de solo lectura.</p></a></div>
-<p><small>Los datos que se registren quedan guardados solo en el navegador de quien los escribe. Las cuentas de las participantes no se publican.</small></p></main></body></html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FARMIX 1.0 · Gestión integral de residuos para droguerías</title>
+<meta name="description" content="FARMIX 1.0: producto mínimo viable para el apoyo a la gestión integral de residuos en servicios farmacéuticos independientes. Trabajo de grado · Tecnología en Regencia de Farmacia · Universidad de Sucre.">
+<meta name="theme-color" content="#0B5F63">
+<meta property="og:title" content="FARMIX 1.0">
+<meta property="og:description" content="Gestión integral de residuos para servicios farmacéuticos independientes.">
+<meta property="og:image" content="app/icon-512.png">
+<link rel="icon" href="app/icon-512.png">
+<link rel="apple-touch-icon" href="app/icon-512.png">
+<style>
+:root{
+  --ink:#0E2427;--ink-2:#4A5F62;--ink-3:#7A8C8E;
+  --bg:#F6F9F8;--surface:#fff;--line:#E2EAE8;
+  --teal:#0B7A66;--teal-d:#085E4F;--blue:#0A84C6;--indigo:#3B4FD8;--sky:#A6E3F2;
+  --gold:#C99A06;--danger:#C62F4B;--ok:#1C8456;
+  --grad:linear-gradient(135deg,#0B7A66 0%,#0A84C6 60%,#3B4FD8 100%);
+  --r:18px;--shadow:0 1px 2px rgba(14,36,39,.06),0 12px 32px -12px rgba(14,36,39,.18);
+  --font:"Inter","Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{width:min(1160px,100% - 48px);margin-inline:auto}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:12px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+
+/* Header */
+header.top{position:sticky;top:0;z-index:50;background:rgba(246,249,248,.78);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s,background .2s}
+header.top.scrolled{border-bottom-color:var(--line);background:rgba(255,255,255,.88)}
+.nav{display:flex;align-items:center;gap:28px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;letter-spacing:-.02em;font-size:19px}
+.brand img{width:34px;height:34px;border-radius:9px}
+.brand small{font-weight:600;color:var(--ink-3);font-size:12px;letter-spacing:.02em;border:1px solid var(--line);border-radius:99px;padding:2px 8px;background:#fff}
+.nav ul{display:flex;gap:26px;list-style:none;margin:0 0 0 auto;padding:0}
+.nav ul a{text-decoration:none;color:var(--ink-2);font-size:15px;font-weight:500}
+.nav ul a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:600;font-size:15px;border-radius:12px;padding:12px 20px;transition:transform .15s,box-shadow .15s,background .15s;white-space:nowrap;border:0;cursor:pointer}
+.btn svg{width:18px;height:18px}
+.btn-primary{background:var(--ink);color:#fff;box-shadow:0 8px 20px -8px rgba(14,36,39,.5)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 12px 26px -10px rgba(14,36,39,.55)}
+.btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn-ghost:hover{border-color:#C9D6D3;transform:translateY(-1px)}
+.btn-sm{padding:9px 16px;font-size:14px;border-radius:10px}
+.menu-btn{display:none;margin-left:auto;background:none;border:1px solid var(--line);border-radius:10px;width:42px;height:42px;cursor:pointer}
+
+/* Hero */
+.hero{position:relative;overflow:hidden;padding:72px 0 96px}
+.hero::before{content:"";position:absolute;inset:-30% -10% auto auto;width:900px;height:900px;background:radial-gradient(closest-side,rgba(10,132,198,.16),transparent 70%);pointer-events:none}
+.hero::after{content:"";position:absolute;left:-200px;top:180px;width:600px;height:600px;background:radial-gradient(closest-side,rgba(11,122,102,.13),transparent 70%);pointer-events:none}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--teal-d);background:#fff;border:1px solid var(--line);padding:6px 12px 6px 8px;border-radius:99px;box-shadow:var(--shadow)}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(28,132,86,.15)}
+h1{font-size:clamp(38px,5.4vw,64px);line-height:1.03;letter-spacing:-.035em;margin:20px 0 20px;font-weight:800}
+h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(17px,1.6vw,19px);color:var(--ink-2);max-width:560px;margin:0 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.meta{display:flex;flex-wrap:wrap;gap:22px;margin-top:34px;color:var(--ink-3);font-size:14px}
+.meta span{display:inline-flex;align-items:center;gap:7px}
+.meta svg{width:17px;height:17px;color:var(--teal)}
+
+/* Mockup */
+.mock{position:relative;perspective:1600px}
+.screen{background:#fff;border-radius:20px;border:1px solid var(--line);box-shadow:0 40px 80px -30px rgba(14,36,39,.35),0 2px 6px rgba(14,36,39,.06);overflow:hidden;transform:rotateY(-6deg) rotateX(3deg);transform-origin:left center;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.mock:hover .screen{transform:none}
+.bar{display:flex;align-items:center;gap:6px;padding:11px 14px;border-bottom:1px solid var(--line);background:#FAFCFB}
+.bar b{width:10px;height:10px;border-radius:50%;background:#E2E8E6}
+.bar em{margin-left:12px;font-style:normal;font-size:11.5px;color:var(--ink-3);background:#fff;border:1px solid var(--line);border-radius:7px;padding:3px 10px;flex:1;max-width:260px}
+.app{display:grid;grid-template-columns:130px 1fr;min-height:360px}
+.side{background:#F5F8F7;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:4px}
+.side .lg{display:flex;align-items:center;gap:7px;font-weight:800;font-size:13px;margin:0 6px 12px}
+.side .lg img{width:20px;height:20px;border-radius:5px}
+.side span{font-size:11.5px;color:var(--ink-2);padding:7px 9px;border-radius:8px}
+.side span.on{background:#fff;color:var(--teal-d);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.main{padding:16px 18px}
+.main h4{margin:0 0 2px;font-size:14px}
+.main p.s{margin:0 0 14px;font-size:11px;color:var(--ink-3)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kpi{border:1px solid var(--line);border-radius:11px;padding:10px}
+.kpi .n{font-weight:800;font-size:17px;letter-spacing:-.02em}
+.kpi .l{font-size:10px;color:var(--ink-3)}
+.kpi .t{font-size:9.5px;font-weight:700;margin-top:4px;display:inline-block;padding:1px 6px;border-radius:99px}
+.t.ok{color:var(--ok);background:#DCF2E6}.t.w{color:#9A600B;background:#FBEFD8}.t.b{color:var(--danger);background:#FBE3E8}
+.chart{border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+.chart .h{display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:8px}
+.chart .h small{font-weight:500;color:var(--ink-3)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:96px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.bars i{display:block;border-radius:4px 4px 2px 2px}
+.bars i.a{background:var(--teal)}.bars i.b{background:var(--blue)}.bars i.c{background:var(--sky)}
+.bars + .x{display:flex;gap:8px;margin-top:5px}.x span{flex:1;text-align:center;font-size:9px;color:var(--ink-3)}
+.float{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:11px 13px;font-size:12px;display:flex;align-items:center;gap:10px}
+.float .ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff}
+.float b{display:block;font-size:13px}
+.float small{color:var(--ink-3)}
+.f1{left:-34px;bottom:44px;animation:fl 6s ease-in-out infinite}
+.f2{right:-18px;top:62px;animation:fl 7s ease-in-out -2s infinite}
+@keyframes fl{50%{transform:translateY(-8px)}}
+
+/* Sections */
+section{padding:96px 0}
+.sec-h{max-width:720px;margin:0 auto 52px;text-align:center}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+h2{font-size:clamp(30px,3.6vw,44px);line-height:1.1;letter-spacing:-.03em;margin:10px 0 14px;font-weight:800}
+.sec-h p{color:var(--ink-2);font-size:18px;margin:0}
+
+/* Strip */
+.strip{padding:28px 0;border-block:1px solid var(--line);background:#fff}
+.strip .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;align-items:center}
+.strip p{margin:0;color:var(--ink-3);font-size:14px;font-weight:500}
+.strip ul{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}
+.strip li{font-size:13px;font-weight:600;color:var(--ink-2);border:1px solid var(--line);border-radius:99px;padding:6px 13px;background:var(--bg)}
+
+/* Features */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.feat{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:28px;transition:transform .2s,box-shadow .2s,border-color .2s}
+.feat:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:#D2DEDB}
+.feat .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;margin-bottom:18px;color:#fff;background:var(--grad)}
+.feat .ic svg{width:22px;height:22px}
+.feat h3{margin:0 0 8px;font-size:18px;letter-spacing:-.01em}
+.feat p{margin:0;color:var(--ink-2);font-size:15px}
+
+/* Steps */
+.how{background:#fff;border-block:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:s}
+.step{position:relative;padding:26px 24px;border-radius:var(--r);background:var(--bg);border:1px solid var(--line)}
+.step::before{counter-increment:s;content:"0" counter(s);font-weight:800;font-size:13px;color:var(--teal);letter-spacing:.08em}
+.step h3{margin:10px 0 6px;font-size:17px}
+.step p{margin:0;color:var(--ink-2);font-size:14.5px}
+
+/* Products */
+.products{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.prod{position:relative;overflow:hidden;border-radius:24px;padding:40px;text-decoration:none;display:flex;flex-direction:column;min-height:340px;transition:transform .25s,box-shadow .25s}
+.prod:hover{transform:translateY(-4px);box-shadow:0 30px 60px -30px rgba(14,36,39,.5)}
+.prod.a{background:var(--grad);color:#fff}
+.prod.b{background:#0E2427;color:#fff}
+.prod .tag{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.prod h3{font-size:30px;letter-spacing:-.02em;margin:10px 0 10px}
+.prod p{margin:0 0 22px;opacity:.88;max-width:420px;font-size:16px}
+.prod ul{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:8px;font-size:14.5px}
+.prod li{display:flex;gap:9px;align-items:flex-start;opacity:.95}
+.prod li svg{flex:none;width:18px;height:18px;margin-top:2px}
+.prod .go{margin-top:auto;display:inline-flex;align-items:center;gap:8px;font-weight:700;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);padding:11px 18px;border-radius:12px;align-self:flex-start;transition:background .2s}
+.prod:hover .go{background:rgba(255,255,255,.26)}
+.prod .go svg{width:18px;height:18px;transition:transform .2s}
+.prod:hover .go svg{transform:translateX(3px)}
+.prod .deco{position:absolute;right:-60px;bottom:-60px;width:260px;height:260px;border-radius:50%;border:40px solid rgba(255,255,255,.07)}
+.prod.b .deco{border-color:rgba(166,227,242,.08)}
+
+/* Privacy */
+.priv{display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:center}
+.priv-list{display:grid;gap:14px}
+.pi{display:flex;gap:16px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+.pi .ic{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:#D6F0E8;color:var(--teal-d)}
+.pi .ic svg{width:20px;height:20px}
+.pi h3{margin:0 0 4px;font-size:16px}
+.pi p{margin:0;color:var(--ink-2);font-size:14.5px}
+.priv h2{text-align:left}
+.priv .txt p{color:var(--ink-2);font-size:17px}
+.norms{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.norms span{font-size:12.5px;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink-2)}
+
+/* CTA band */
+.band{padding:0 0 96px}
+.band .in{border-radius:28px;background:var(--ink);color:#fff;padding:64px;display:flex;align-items:center;justify-content:space-between;gap:32px;position:relative;overflow:hidden}
+.band .in::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;background:radial-gradient(closest-side,rgba(10,132,198,.5),transparent);pointer-events:none}
+.band h2{margin:0 0 8px;color:#fff}
+.band p{margin:0;color:#B8C7C9;font-size:17px;max-width:560px}
+.band .btn-primary{background:#fff;color:var(--ink);position:relative;z-index:1}
+
+footer{border-top:1px solid var(--line);background:#fff;padding:40px 0;font-size:14px;color:var(--ink-3)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center}
+footer nav{display:flex;gap:22px}
+footer a{text-decoration:none;color:var(--ink-2)}
+footer a:hover{color:var(--ink)}
+
+/* Reveal */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+
+@media (max-width:980px){
+  .hero-grid,.priv{grid-template-columns:1fr}
+  .mock{max-width:620px;margin-inline:auto;width:100%}
+  .screen{transform:none}
+  .features{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .band .in{flex-direction:column;align-items:flex-start;padding:44px}
+}
+@media (max-width:760px){
+  .nav ul,.nav .btn{display:none}
+  .menu-btn{display:grid;place-items:center}
+  .nav.open ul{display:flex;position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:0;background:#fff;border-bottom:1px solid var(--line);padding:8px 24px 16px}
+  .nav.open ul a{display:block;padding:12px 0;font-size:16px}
+  .features,.steps,.products{grid-template-columns:1fr}
+  section{padding:72px 0}
+  .hero{padding:44px 0 72px}
+  .f1{left:-8px}.f2{right:-6px}
+  .app{grid-template-columns:1fr}.side{display:none}
+  .prod{padding:30px;min-height:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.2-1.6M1.4 9a16 16 0 0 1 4.6-2.8M22.6 9A16 16 0 0 0 11 5.1M12 20h.01"/></symbol>
+  <symbol id="i-device" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<header class="top" id="top">
+  <div class="wrap nav" id="nav">
+    <a class="brand" href="#" aria-label="FARMIX inicio"><img src="app/icon-512.png" alt="" width="34" height="34">FARMIX <small>1.0</small></a>
+    <ul>
+      <li><a href="#funciones">Funciones</a></li>
+      <li><a href="#como">Cómo funciona</a></li>
+      <li><a href="#explorar">Explorar</a></li>
+      <li><a href="#privacidad">Privacidad</a></li>
+    </ul>
+    <a class="btn btn-primary btn-sm" href="app/">Abrir la aplicación</a>
+    <button class="menu-btn" aria-label="Abrir menú" aria-expanded="false" id="menuBtn"><svg width="22" height="22"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main id="contenido">
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow rv"><i></i>Producto mínimo viable · disponible en línea</span>
+      <h1 class="rv">La gestión de residuos de tu droguería, <span class="g">clara y al día.</span></h1>
+      <p class="lead rv">FARMIX apoya a los servicios farmacéuticos independientes en la gestión integral de residuos: diagnóstico, registros, control de vencimientos y trazabilidad por lote, en una sola herramienta que funciona desde el navegador.</p>
+      <div class="cta rv">
+        <a class="btn btn-primary" href="app/">Probar la aplicación <svg><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-ghost" href="visor/"><svg><use href="#i-code"/></svg> Ver el visor técnico</a>
+      </div>
+      <div class="meta rv">
+        <span><svg><use href="#i-device"/></svg>Sin instalar nada</span>
+        <span><svg><use href="#i-wifi"/></svg>Funciona sin conexión</span>
+        <span><svg><use href="#i-lock"/></svg>Datos solo en tu navegador</span>
+      </div>
+    </div>
+
+    <div class="mock rv" aria-hidden="true">
+      <div class="screen">
+        <div class="bar"><b></b><b></b><b></b><em>farmix-app.github.io/app</em></div>
+        <div class="app">
+          <div class="side">
+            <div class="lg"><img src="app/icon-512.png" alt="">FARMIX</div>
+            <span class="on">Inicio</span><span>Diagnóstico</span><span>Madurez</span><span>Registros</span><span>Vencimientos</span><span>Lotes y QR</span><span>Mejoras</span>
+          </div>
+          <div class="main">
+            <h4>Droguería de demostración</h4>
+            <p class="s">Resumen de los últimos 6 meses · datos simulados</p>
+            <div class="kpis">
+              <div class="kpi"><div class="n">86 %</div><div class="l">Requisitos cumplidos</div><span class="t ok">▲ 24 pts</span></div>
+              <div class="kpi"><div class="n">14</div><div class="l">Por vencer (90 días)</div><span class="t w">Revisar</span></div>
+              <div class="kpi"><div class="n">3</div><div class="l">Vencidos sin gestionar</div><span class="t b">Pendiente</span></div>
+            </div>
+            <div class="chart">
+              <div class="h">Residuos por mes <small>kg</small></div>
+              <div class="bars">
+                <div><i class="c" style="height:14px"></i><i class="b" style="height:20px"></i><i class="a" style="height:26px"></i></div>
+                <div><i class="c" style="height:12px"></i><i class="b" style="height:26px"></i><i class="a" style="height:30px"></i></div>
+                <div><i class="c" style="height:18px"></i><i class="b" style="height:22px"></i><i class="a" style="height:36px"></i></div>
+                <div><i class="c" style="height:10px"></i><i class="b" style="height:30px"></i><i class="a" style="height:28px"></i></div>
+                <div><i class="c" style="height:16px"></i><i class="b" style="height:24px"></i><i class="a" style="height:40px"></i></div>
+                <div><i class="c" style="height:12px"></i><i class="b" style="height:28px"></i><i class="a" style="height:34px"></i></div>
+              </div>
+              <div class="x"><span>Jun</span><span>Jul</span><span>Ago</span><span>Sep</span><span>Oct</span><span>Nov</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="float f1"><span class="ic" style="background:var(--ok)"><svg width="18" height="18"><use href="#i-check"/></svg></span><span><b>Diagnóstico completo</b><small>Plan de mejora generado</small></span></div>
+      <div class="float f2"><span class="ic" style="background:var(--blue)"><svg width="18" height="18"><use href="#i-qr"/></svg></span><span><b>Lote verificado</b><small>Trazabilidad por QR</small></span></div>
+    </div>
+  </div>
+</section>
+
+<div class="strip">
+  <div class="wrap">
+    <p>Trabajo de grado · Tecnología en Regencia de Farmacia · Universidad de Sucre</p>
+    <ul><li>Decreto 4741 de 2005</li><li>Decreto 780 de 2016</li><li>Ley 1581 de 2012</li></ul>
+  </div>
+</div>
+
+<section id="funciones">
+  <div class="wrap">
+    <div class="sec-h rv">
+      <span class="kicker">Funciones</span>
+      <h2>Todo lo que necesita una droguería independiente</h2>
+      <p>Herramientas pensadas para el día a día del regente de farmacia, sin complicaciones técnicas.</p>
+    </div>
+    <div class="features">
+      <article class="feat rv"><div class="ic"><svg><use href="#i-clip"/></svg></div><h3>Diagnóstico normativo</h3><p>Evalúa los requisitos obligatorios de gestión de residuos e identifica qué cumple el establecimiento y qué falta.</p></article>
+      <article class="feat rv"><div class="ic"><svg><use href="#i-trend"/></svg></div><h3>Madurez de gestión</h3><p>Mide el nivel de madurez y compara el antes y el después para ver el avance de cada mejora.</p></article>
+      <article class="feat rv"><div class="ic"><svg><use href="#i-trash"/></svg></div><h3>Registro de residuos</h3><p>Lleva el registro mensual por tipo de residuo y contenedor, con gráficas de los últimos meses.</p></article>
+      <article class="feat rv"><div class="ic"><svg><use href="#i-clock"/></svg></div><h3>Control de vencimientos</h3><p>Alertas de productos próximos a vencer y cálculo de las pérdidas confirmadas y en riesgo.</p></article>
+      <article class="feat rv"><div class="ic"><svg><use href="#i-qr"/></svg></div><h3>Lotes y códigos QR</h3><p>Trazabilidad por lote desde la recepción del producto hasta su disposición final.</p></article>
+      <article class="feat rv"><div class="ic"><svg><use href="#i-file"/></svg></div><h3>Reportes en PDF</h3><p>Genera reportes de gestión listos para imprimir o compartir.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="how" id="como">
+  <div class="wrap">
+    <div class="sec-h rv">
+      <span class="kicker">Cómo funciona</span>
+      <h2>Empieza en menos de un minuto</h2>
+      <p>No requiere instalación, servidor ni registro con correo.</p>
+    </div>
+    <div class="steps">
+      <div class="step rv"><h3>Abre la aplicación</h3><p>Funciona en el navegador del computador o del celular.</p></div>
+      <div class="step rv"><h3>Crea una cuenta de prueba</h3><p>Un usuario y una contraseña que se guardan cifrados en tu equipo.</p></div>
+      <div class="step rv"><h3>Carga la demostración</h3><p>Pulsa «Ver una demostración» para explorar una droguería con datos simulados.</p></div>
+      <div class="step rv"><h3>Registra tu droguería</h3><p>Haz el diagnóstico, registra residuos y sigue el plan de mejora.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="explorar">
+  <div class="wrap">
+    <div class="sec-h rv">
+      <span class="kicker">Explorar</span>
+      <h2>Dos formas de conocer FARMIX</h2>
+      <p>Úsala como lo haría una droguería, o revisa cómo está construida por dentro.</p>
+    </div>
+    <div class="products">
+      <a class="prod a rv" href="app/">
+        <span class="tag">Aplicación</span>
+        <h3>FARMIX 1.0</h3>
+        <p>La herramienta completa para la gestión integral de residuos, lista para usar.</p>
+        <ul>
+          <li><svg><use href="#i-check"/></svg>Demostración con datos simulados</li>
+          <li><svg><use href="#i-check"/></svg>Se instala como app y funciona sin conexión</li>
+          <li><svg><use href="#i-check"/></svg>Exporta reportes en PDF</li>
+        </ul>
+        <span class="go">Abrir la aplicación <svg><use href="#i-arrow"/></svg></span>
+        <span class="deco"></span>
+      </a>
+      <a class="prod b rv" href="visor/">
+        <span class="tag">Visor técnico</span>
+        <h3>Por dentro de FARMIX</h3>
+        <p>Documentación interactiva del proyecto, en modo de solo lectura.</p>
+        <ul>
+          <li><svg><use href="#i-check"/></svg>Arquitectura y modelo de datos</li>
+          <li><svg><use href="#i-check"/></svg>Pruebas y código fuente</li>
+          <li><svg><use href="#i-check"/></svg>Resultados del estudio</li>
+        </ul>
+        <span class="go">Abrir el visor <svg><use href="#i-arrow"/></svg></span>
+        <span class="deco"></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section id="privacidad" style="padding-top:0">
+  <div class="wrap priv">
+    <div class="txt rv">
+      <span class="kicker">Privacidad</span>
+      <h2>Tus datos se quedan contigo</h2>
+      <p>Lo que registras en FARMIX se guarda solo en el navegador de quien lo escribe. No se envía a ningún servidor y las cuentas de las participantes del estudio no se publican.</p>
+      <div class="norms"><span>Tratamiento de datos según la Ley 1581 de 2012</span><span>Aviso de privacidad incluido</span></div>
+    </div>
+    <div class="priv-list">
+      <div class="pi rv"><span class="ic"><svg><use href="#i-device"/></svg></span><div><h3>Almacenamiento local</h3><p>La información vive en tu dispositivo; tú decides cuándo borrarla.</p></div></div>
+      <div class="pi rv"><span class="ic"><svg><use href="#i-lock"/></svg></span><div><h3>Contraseñas protegidas</h3><p>Se guardan como hash con sal, nunca en texto plano.</p></div></div>
+      <div class="pi rv"><span class="ic"><svg><use href="#i-wifi"/></svg></span><div><h3>Sin conexión</h3><p>Una vez abierta, la aplicación sigue funcionando aunque no haya internet.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="band">
+  <div class="wrap">
+    <div class="in rv">
+      <div>
+        <h2>Pruébala ahora con datos de demostración</h2>
+        <p>Crea una cuenta de prueba y explora una droguería simulada en segundos.</p>
+      </div>
+      <a class="btn btn-primary" href="app/">Abrir FARMIX <svg><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="app/icon-512.png" alt="" width="28" height="28" style="width:28px;height:28px">FARMIX</a>
+    <span><svg width="16" height="16" style="vertical-align:-3px;margin-right:6px"><use href="#i-cap"/></svg>Trabajo de grado · Tecnología en Regencia de Farmacia · Universidad de Sucre</span>
+    <nav><a href="app/">Aplicación</a><a href="visor/">Visor técnico</a><a href="#top">Arriba ↑</a></nav>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var h=document.getElementById('top');
+  function s(){h.classList.toggle('scrolled',scrollY>8)}
+  addEventListener('scroll',s,{passive:true});s();
+  var nav=document.getElementById('nav'),b=document.getElementById('menuBtn');
+  b.addEventListener('click',function(){var o=nav.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+  nav.querySelectorAll('ul a').forEach(function(a){a.addEventListener('click',function(){nav.classList.remove('open');b.setAttribute('aria-expanded','false')})});
+  var els=document.querySelectorAll('.rv');
+  if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}
+  var io=new IntersectionObserver(function(en){en.forEach(function(e){if(e.isIntersecting){var el=e.target,sib=[].indexOf.call(el.parentNode.children,el);el.style.transitionDelay=Math.min(sib,5)*70+'ms';el.classList.add('in');io.unobserve(el)}})},{threshold:.12,rootMargin:'0px 0px -40px 0px'});
+  els.forEach(function(e){io.observe(e)});
+})();
+</script>
+</body>
+</html>
