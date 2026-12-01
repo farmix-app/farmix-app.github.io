@@ -815,7 +815,7 @@ dialog.fx-confirm .cfm-acc{display:flex;gap:10px;justify-content:flex-end;flex-w
 <li>Datos de la cuenta: nombre de usuario y contraseña, que se guarda cifrada y nunca en texto plano.</li></ul>
 <p>FARMIX no solicita datos de pacientes, fórmulas médicas ni historias clínicas. No registre en él datos de salud de personas.</p>
 <h3>3. Dónde se guardan</h3>
-<p>En esta versión los datos se guardan únicamente en el navegador de su dispositivo: no se envían a servidores de FARMIX ni se comparten con terceros. Los documentos que usted carga (PDF, fotos, Excel) se procesan en el mismo dispositivo. Las herramientas de lectura se descargan de servidores públicos de software, y el proveedor que aloja la página puede registrar datos técnicos de conexión, como la dirección IP, para operar el servicio. Si en una versión futura los datos se guardan en un servidor, se le informará y se le pedirá una nueva autorización.</p>
+<p>En esta versión los datos se guardan en el navegador de su dispositivo y, además, se envía una copia de las droguerías registradas (sin contraseñas ni archivos adjuntos) a la base de datos del proyecto, alojada en Supabase. <b>Esa copia es pública:</b> cualquier persona con el enlace del visor técnico puede verla. Los números de documento se muestran ocultos salvo los 3 últimos dígitos. No ingrese datos reales que no quiera publicar. Los documentos que usted carga (PDF, fotos, Excel) se procesan en el mismo dispositivo. Las herramientas de lectura se descargan de servidores públicos de software, y el proveedor que aloja la página puede registrar datos técnicos de conexión, como la dirección IP, para operar el servicio. </p>
 <h3>4. Para qué se usan</h3>
 <ul><li>Apoyar la gestión de residuos, vencimientos y lotes del establecimiento y el seguimiento de sus obligaciones normativas.</li>
 <li>Generar reportes, alertas y etiquetas para el propio establecimiento.</li>
@@ -825,7 +825,7 @@ dialog.fx-confirm .cfm-acc{display:flex;gap:10px;justify-content:flex-end;flex-w
 <h3>6. Cómo ejercerlos</h3>
 <p>Escriba a <a href="mailto:farmix.co@gmail.com">farmix.co@gmail.com</a>. Las consultas se atienden en un máximo de 10 días hábiles (prorrogables 5) y los reclamos en un máximo de 15 días hábiles (prorrogables 8), según los artículos 14 y 15 de la Ley 1581 de 2012.</p>
 <h3>7. Seguridad</h3>
-<p>La contraseña se guarda cifrada y la sesión usa un código temporal. Le recomendamos no compartir el equipo, cerrar la sesión al terminar, bloquear el teléfono y exportar respaldos con frecuencia, porque los datos viven en el dispositivo.</p>
+<p>La contraseña se guarda cifrada y la sesión usa un código temporal. Le recomendamos no compartir el equipo, cerrar la sesión al terminar, bloquear el teléfono y exportar respaldos con frecuencia, porque los datos viven en el dispositivo. La copia que ve el visor técnico solo puede modificarla el navegador donde se creó la cuenta.</p>
 <h3>8. Términos de uso</h3>
 <ul><li>FARMIX es un MVP en estudio, de uso gratuito, para fines académicos y de validación. Se ofrece tal como está, sin garantía de disponibilidad ni de conservación de los datos.</li>
 <li>No reemplaza las obligaciones legales del establecimiento, la asesoría profesional ni lo que dispongan las autoridades sanitarias y ambientales. Los indicadores son hipótesis por validar.</li>
@@ -891,7 +891,7 @@ const IC={ qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3"
 const icon=(n,cls='')=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 
 /* ================= Datos, cuentas y droguerías ================= */
-// Versión local del MVP: las cuentas y los datos viven solo en este navegador (localStorage).
+// Versión del MVP: las cuentas viven en este navegador (localStorage); una copia de las droguerías se publica para el visor (ver «Visor compartido»).
 // La contraseña se guarda como hash con sal, pero esto NO es seguridad real: la versión final requiere un servidor con autenticación.
 // Acceso seguro al almacenamiento: si el navegador lo bloquea, se usa memoria temporal.
 const memStore=()=>{ const m={}; return {getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}; };
@@ -913,10 +913,34 @@ function migrar(){ if(!data) return;
   data.acciones=data.acciones||[]; data.diagnosticos=data.diagnosticos||[]; data.establecimiento=data.establecimiento||{};
   data.diagBorrador=data.diagBorrador||{resp:{}}; if(data.diagnostico) delete data.diagnostico; if(!data.id) data.id=uid(); migrarPersonal(); (data.residuos||[]).forEach(migrarClase); }
 function seleccionar(){ const a=store.droguerias.find(d=>d.id===store.activeId)||store.droguerias[0]||null; store.activeId=a?a.id:null; data=a; migrar(); }
-function save(){ if(user&&store){ writeJSON(storeKey(user),store); marcarCuentaVisor(user); } }
+function save(){ if(user&&store){ writeJSON(storeKey(user),store); marcarCuentaVisor(user); nubeProgramar(user); } }
 // El visor técnico (misma dirección) lee esta marca para mostrar la cuenta en uso.
 function marcarCuentaVisor(u){ try{ LS&&LS.setItem('farmix_ultima_cuenta',u); }catch(_){} }
-function abrirSesion(u){ marcarCuentaVisor(u);
+/* ================= Visor compartido (Supabase) =================
+   Cada cuenta envía una copia de sus droguerías a la base de datos del proyecto para que el
+   visor técnico muestre todas las cuentas registradas. No se envían contraseñas ni sesiones.
+   La copia es pública: los números de documento se ocultan salvo los 3 últimos dígitos.
+   Cada navegador guarda un identificador y una clave de escritura propios por cuenta;
+   sin esa clave nadie puede modificar la copia. */
+var NUBE={url:'https://xttxwrrfacbgornvzmyd.supabase.co/rest/v1',key:'sb_publishable_0qJ83-41hJo0g070QMkQag_U6gjVtTX'};
+var nubeTimer=null, nubePend=null;
+function nubeHex(n){ const r=new Uint8Array(n); crypto.getRandomValues(r); return Array.from(r,b=>b.toString(16).padStart(2,'0')).join(''); }
+function nubeUUID(){ if(crypto.randomUUID) return crypto.randomUUID(); const h=nubeHex(16); return h.slice(0,8)+'-'+h.slice(8,12)+'-4'+h.slice(13,16)+'-'+(8+(parseInt(h[16],16)&3)).toString(16)+h.slice(17,20)+'-'+h.slice(20,32); }
+function nubeCred(u){ const k='farmix_nube_'+u; let c=null; try{ c=JSON.parse(LS.getItem(k)||'null'); }catch(_){}
+  if(!c||!c.id||!c.s){ c={id:nubeUUID(),s:nubeHex(24)}; try{ LS.setItem(k,JSON.stringify(c)); }catch(_){} } return c; }
+function copiaPublica(st){ const c=JSON.parse(JSON.stringify(st||{droguerias:[]})); if(!Array.isArray(c.droguerias)) c.droguerias=[];
+  c.droguerias.forEach(d=>{ const e=d&&d.establecimiento; if(!e) return; ['legalRepDoc','pgirasaLeadDoc'].forEach(k=>{ if(e[k]) e[k]=String(e[k]).replace(/[0-9A-Za-z](?=[0-9A-Za-z]{3})/g,'•'); }); });
+  return c; }
+function nubeProgramar(u){ if(!u) return; nubePend=u; clearTimeout(nubeTimer); nubeTimer=setTimeout(()=>nubeEnviar(false),1500); }
+async function nubeEnviar(alSalir){ const u=nubePend; if(!u||!navigator.onLine) return;
+  let st=null; try{ st=JSON.parse(LS.getItem(storeKey(u))||'null'); }catch(_){} if(!st) return;
+  const c=nubeCred(u), r=(typeof users==='object'&&users)?users[u]:null;
+  try{ const res=await fetch(NUBE.url+'/rpc/guardar_cuenta',{method:'POST',keepalive:!!alSalir,headers:{'apikey':NUBE.key,'Content-Type':'application/json'},
+      body:JSON.stringify({p_id:c.id,p_secreto:c.s,p_usuario:u,p_nombre:(r&&r.nombre)||u,p_datos:copiaPublica(st)})});
+    if(res.ok&&nubePend===u) nubePend=null; }catch(_){} }
+addEventListener('online',()=>{ if(nubePend) nubeEnviar(false); });
+addEventListener('pagehide',()=>{ if(nubePend){ clearTimeout(nubeTimer); nubeEnviar(true); } });
+function abrirSesion(u){ marcarCuentaVisor(u); nubeProgramar(u);
   user=u;
   store=readJSON(storeKey(u))||{droguerias:[],activeId:null};
   const meta=readJSON(META_KEY)||{};
@@ -1192,7 +1216,7 @@ function renderAuth(){
     <p class="auth-err" id="a_err"></p>
     <button class="btn btn-primary" id="a_go" style="width:100%;justify-content:center;margin-top:4px">${authModo==='login'?'Iniciar sesión':'Crear cuenta'}</button><p class="small auth-priv"><button type="button" class="link" data-priv>Privacidad y términos de uso</button></p>
     ${hay?`<p class="small" style="text-align:center;margin:14px 0 0">${authModo==='login'?'¿No tienes cuenta? <button class="link" id="a_sw">Crear una</button>':'¿Ya tienes cuenta? <button class="link" id="a_sw">Inicia sesión</button>'}</p>`:''}
-    <div class="note">MVP · versión local: la cuenta y los datos se guardan solo en este navegador. No es un sistema de seguridad real; la versión final requiere un servidor con autenticación.</div></div></div>`;
+    <div class="note">MVP en estudio: la cuenta se guarda en este navegador y una copia de las droguerías (sin contraseña) se publica en el visor técnico, visible para cualquiera con el enlace. No ingreses datos reales.</div></div></div>`;
   Scene3D.mount(a.querySelector('#auth3d'),{zoom:9});
   if(a.classList.contains('cine')) requestAnimationFrame(()=>requestAnimationFrame(()=>a.classList.add('go')));
   const $=s=>a.querySelector(s), err=m=>{ $('#a_err').textContent=m; };
@@ -1384,7 +1408,7 @@ function abrirConfig(){
     <p class="muted small" style="margin-top:0">Guarda una copia de todos tus datos o recupérala. No se borra nada de lo guardado.</p>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn btn-soft" id="c_exp">Exportar respaldo</button><button class="btn btn-soft" id="c_imp">Restaurar respaldo</button></div>
     <div class="section-label">Privacidad</div>
-    <p class="muted small" style="margin-top:0">FARMIX no registra datos de clientes ni de pacientes. En esta versión local del MVP la cuenta y los datos se guardan solo en este navegador; no es un sistema de seguridad real.</p>`;
+    <p class="muted small" style="margin-top:0">FARMIX no registra datos de clientes ni de pacientes. En esta versión del MVP la cuenta se guarda en este navegador y una copia de las droguerías se publica en el visor técnico; no es un sistema de seguridad real.</p>`;
   openSheet({title:'Configuración', body:w, side:true});
   const cs=w.querySelector('#c_save'); if(cs) cs.onclick=()=>{ const n=w.querySelector('#c_nombre').value.trim(); if(!n){ toast('El nombre no puede quedar vacío'); return; }
     data.establecimiento={nombre:n,ciudad:w.querySelector('#c_ciudad').value.trim(),empleados:w.querySelector('#c_emp').value}; save(); closeSheet(); render(); toast('Datos guardados'); };
