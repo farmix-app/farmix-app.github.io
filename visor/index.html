@@ -449,7 +449,7 @@ var HEAD={estudio:'Resultados reales del informe: diagnóstico exploratorio (n =
   diccionario:'Cada tabla con sus columnas, tipos, llaves, restricciones, índices, el campo del MVP que la alimenta y las rutas que la usan.',rutas:'Las '+ROUTES.length+' rutas de la API REST (prefijo /api/v1), con su acceso y las tablas que tocan, detectadas en el código.',
   modulos:'Los '+D.backend.modules.length+' módulos del backend con sus archivos, rutas y tablas.',migraciones:'Cambios de la base de datos en el orden en que se aplican.',pruebas:'Pruebas automatizadas del backend por archivo.',estructura:'Archivos compartidos por todos los módulos y dependencias del proyecto.',
   pantallas:'Las '+D.frontend.views.length+' pantallas del MVP: cómo se ven, qué colecciones locales usan y su equivalente en el prototipo con servidor.',arquitectura:'Cómo está construido el MVP: archivos, librerías incluidas, almacenamiento, seguridad, sistema de diseño y calidad medida.',puente:'Cómo farmix-api.js traduce cada campo que se ingresa en el MVP al campo de la API y a la columna de la base de datos.',
-  trazabilidad:'Toca una pantalla, una ruta o una tabla para ver la cadena completa entre capas.',datos:'Consulta todo lo que se ha ingresado en FARMIX 1.0 a partir de un respaldo exportado desde Configuración → Exportar respaldo.',dashboard:'Métricas de uso, de las droguerías y del sistema en gráficas de pastel, barras, mapa de calor, medidores y radar, con estadísticas descriptivas. Se descarga en PDF.',metricas:'Cuántas personas entran, qué archivos se guardan, cómo está la seguridad de las cuentas y las estadísticas de cada droguería, en gráficos exportables.',auditoria:'Revisiones automáticas del modelo de datos y de la API, calculadas sobre la base de datos real y el código.'};
+  trazabilidad:'Toca una pantalla, una ruta o una tabla para ver la cadena completa entre capas.',datos:'Lo que registres en la aplicación de esta misma dirección aparece aquí solo y se actualiza cada vez que guardas. También puedes abrir un respaldo exportado desde Configuración → Exportar respaldo.',dashboard:'Métricas de uso, de las droguerías y del sistema en gráficas de pastel, barras, mapa de calor, medidores y radar, con estadísticas descriptivas. Se descarga en PDF.',metricas:'Cuántas personas entran, qué archivos se guardan, cómo está la seguridad de las cuentas y las estadísticas de cada droguería, en gráficos exportables.',auditoria:'Revisiones automáticas del modelo de datos y de la API, calculadas sobre la base de datos real y el código.'};
 function pageShell(id){ var p=PAGES.find(function(x){ return x[0]===id; }); return '<section class="page" id="pg-'+id+'" hidden><span id="'+id+'" class="sr"></span><p class="crumb">'+esc(p[1])+'</p><div class="ph"><div><h1>'+esc(p[2])+'</h1><p>'+esc(HEAD[id])+'</p></div><div data-act="'+id+'"></div></div>'+(p[1]===GP?'<div class="note prot" role="note"><b>Prototipo con servidor · trabajo futuro.</b> Esta sección no describe FARMIX 1.0, que funciona sin servidor. Documenta la versión en desarrollo con API y PostgreSQL.</div>':'')+'<div data-c="'+id+'"></div></section>'; }
 $('[data-main]').innerHTML=PAGES.map(function(p){ return pageShell(p[0]); }).join('')+'<p class="foot" data-foot></p>';
 $('[data-meta]').textContent='Generado el '+D.meta.generado+' desde el código';
@@ -665,6 +665,19 @@ async function loadBackup(obj,src,name){
 function readBrowser(){ var out=[], users={}; try{ users=JSON.parse(localStorage.getItem('farmix_users')||'{}')||{}; }catch(e){}
   try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf('farmix_store_')===0){ try{ var st=JSON.parse(localStorage.getItem(k)); if(st&&Array.isArray(st.droguerias)){ var u=k.slice(13); out.push({aplicacion:'FARMIX',cuenta:{usuario:u,nombre:(users[u]&&users[u].nombre)||u},datos:st,soportes:[],soportesFaltantes:[]}); } }catch(e){} } } }catch(e){}
   return out; }
+var AUTOU=null, AUTOOFF=0;
+function ultimaCuenta(){ try{ return localStorage.getItem('farmix_ultima_cuenta'); }catch(e){ return null; } }
+function autoBrowser(manual){ if(manual) AUTOOFF=0; if(AUTOOFF||DS&&DS.src!=='navegador') return;
+  var L=readBrowser(); ACCTS=L;
+  if(!L.length){ if(DS){ DS=null; CSEL=null; renderDatos(); updateBadge(); } return; }
+  var want=AUTOU||(DS&&DS.obj.cuenta.usuario)||ultimaCuenta(), a=null;
+  L.forEach(function(x){ if(x.cuenta.usuario===want) a=x; }); if(!a){ var u2=ultimaCuenta(); L.forEach(function(x){ if(!a&&x.cuenta.usuario===u2) a=x; }); } if(!a) a=L[0];
+  var json=JSON.stringify(a.datos), same=DS&&DS.obj.cuenta.usuario===a.cuenta.usuario;
+  if(same&&DS.json===json) return;
+  var di=DIDX, cs=CSEL, cq=CQ, so=CSORT;
+  DS={obj:a,src:'navegador',name:'',integ:'na',json:json};
+  if(same){ DIDX=Math.max(0,Math.min(di,a.datos.droguerias.length-1)); CSEL=cs; CQ=cq; CSORT=so; } else { DIDX=0; CSEL=null; CQ=''; CSORT=null; }
+  renderDatos(); updateBadge(); }
 function updateBadge(){ var b=$('[data-b="datos"]'); if(!b) return; if(!DS){ b.textContent=''; return; } var n=0; DS.obj.datos.droguerias.forEach(function(d){ COLLS.forEach(function(c){ n+=(d[c[0]]||[]).length; }); }); b.textContent=fmtN(n); }
 function collKeys(k,list){ var pref=((FM[k]&&FM[k].pairs)||[]).map(function(p){ return p[0]; }), all={}; list.forEach(function(r){ Object.keys(r||{}).forEach(function(x){ all[x]=1; }); });
   var ks=pref.filter(function(x){ return all[x]; }).concat(Object.keys(all).filter(function(x){ return pref.indexOf(x)<0&&x!=='id'; })); if(all.id) ks.push('id'); return ks; }
@@ -675,15 +688,15 @@ R.datos=function(){ var c=$('[data-c="datos"]');
     if(e.target.closest('[data-pick]')){ $('[data-file]').click(); return; }
     if(e.target.closest('[data-demo]')){ loadBackup(JSON.parse(JSON.stringify(DEMO)),'demo','ejemplo'); return; }
     if(e.target.closest('[data-browser]')){ var L=readBrowser(); if(!L.length){ msg('Este navegador no tiene datos de FARMIX en esta dirección. Pasa cuando el visor y el MVP se abren desde direcciones distintas, por ejemplo dos enlaces publicados diferentes. Exporta un respaldo desde el MVP (Respaldo › Exportar) y ábrelo aquí.'); return; }
-      ACCTS=L; if(L.length===1) loadBackup(L[0],'navegador',''); else msg('Hay '+L.length+' cuentas en este navegador: <select data-acct aria-label="Cuenta">'+L.map(function(a,i){ return '<option value="'+i+'">'+esc(a.cuenta.nombre)+'</option>'; }).join('')+'</select> <button class="btn" data-acct-ok>Ver</button>'); return; }
-    if(e.target.closest('[data-acct-ok]')){ loadBackup(ACCTS[+$('[data-acct]').value],'navegador',''); return; }
-    if(e.target.closest('[data-unload]')){ DS=null; CSEL=null; renderDatos(); updateBadge(); return; }
+      ACCTS=L; if(L.length===1||ultimaCuenta()){ DS=null; autoBrowser(1); return; } else msg('Hay '+L.length+' cuentas en este navegador: <select data-acct aria-label="Cuenta">'+L.map(function(a,i){ return '<option value="'+i+'">'+esc(a.cuenta.nombre)+'</option>'; }).join('')+'</select> <button class="btn" data-acct-ok>Ver</button>'); return; }
+    if(e.target.closest('[data-acct-ok]')){ AUTOU=ACCTS[+$('[data-acct]').value].cuenta.usuario; DS=null; autoBrowser(1); return; }
+    if(e.target.closest('[data-unload]')){ DS=null; AUTOOFF=1; CSEL=null; renderDatos(); updateBadge(); return; }
     if((x=e.target.closest('[data-coll]'))){ CSEL=x.dataset.coll; CQ=''; CSORT=null; $$('[data-coll]').forEach(function(b){ b.setAttribute('aria-pressed',String(b===x)); }); renderColl(); $('[data-ctab]').scrollIntoView({block:'start',behavior:'smooth'}); return; }
     if((x=e.target.closest('[data-sk]'))){ var k=x.dataset.sk; CSORT=CSORT&&CSORT.k===k?{k:k,d:-CSORT.d}:{k:k,d:1}; renderColl(); return; }
     if((x=e.target.closest('[data-ri]'))){ openInsp(CSEL,+x.dataset.ri,x); return; }
     if(e.target.closest('[data-csv]')){ csv(); return; }
     if((x=e.target.closest('[data-sop]'))){ sop(+x.dataset.sop); return; } });
-  c.addEventListener('change',function(e){ if(e.target.matches('[data-file]')&&e.target.files[0]) readFile(e.target.files[0]); if(e.target.matches('[data-dsel]')){ DIDX=+e.target.value; CSEL=null; renderDatos(); } });
+  c.addEventListener('change',function(e){ if(e.target.matches('[data-file]')&&e.target.files[0]) readFile(e.target.files[0]); if(e.target.matches('[data-dsel]')){ DIDX=+e.target.value; CSEL=null; renderDatos(); } if(e.target.matches('[data-acctsel]')){ var A=ACCTS[+e.target.value]; if(A){ AUTOU=A.cuenta.usuario; DS=null; autoBrowser(1); } } });
   c.addEventListener('input',function(e){ if(e.target.matches('[data-cq]')){ CQ=e.target.value; renderColl(true); } });
   c.addEventListener('dragover',function(e){ var d=e.target.closest('[data-drop]'); if(d){ e.preventDefault(); d.classList.add('over'); } });
   c.addEventListener('dragleave',function(e){ var d=e.target.closest('[data-drop]'); if(d) d.classList.remove('over'); });
@@ -695,7 +708,7 @@ function renderDatos(){ var c=$('[data-c="datos"]'); if(!c) return;
   if(!DS){ c.innerHTML=src+'<div class="card"><h2>Qué verás</h2><p class="sub" style="margin:0">Cada droguería del respaldo con su caracterización y todas sus colecciones: diagnósticos, plan de mejora, vencimientos, residuos, verificaciones de segregación, personal y capacitaciones. Cada campo indica la columna de la base de datos donde se guarda en el servidor, y cada registro se puede abrir completo o descargar en CSV.</p></div>'; return; }
   var o=DS.obj, ds=o.datos.droguerias, d=ds[DIDX]||ds[0];
   var integ={ok:'<span class="okb">Integridad verificada (SHA-256)</span>',mal:'<span class="badb">La huella no coincide: el archivo pudo modificarse</span>',sin:'<span class="faint">No se pudo verificar la huella</span>',na:'<span class="faint">Lectura directa: sin huella</span>'}[DS.integ];
-  var head='<div class="card"><div class="srcbar"><span><span class="faint">Origen:</span> <b>'+esc(DS.src==='archivo'?DS.name:DS.src==='navegador'?'Este navegador':'Ejemplo de prueba')+'</b></span><span><span class="faint">Cuenta:</span> <b>'+esc((o.cuenta&&(o.cuenta.nombre||o.cuenta.usuario))||'—')+'</b></span>'+(o.generado?'<span><span class="faint">Generado:</span> <b>'+esc(new Date(o.generado).toLocaleString('es-CO'))+'</b></span>':'')+'<span><span class="faint">Droguerías:</span> <b>'+ds.length+'</b></span><span>'+integ+'</span><span style="margin-left:auto"><button class="btn" data-unload>Cerrar datos</button></span></div>'+(DS.src==='demo'?'<div class="note mt">Datos 100 % de prueba, generados por el propio MVP con su función de demostración.</div>':'')+'</div>';
+  var head='<div class="card"><div class="srcbar"><span><span class="faint">Origen:</span> <b>'+esc(DS.src==='archivo'?DS.name:DS.src==='navegador'?'Este navegador':'Ejemplo de prueba')+'</b></span><span><span class="faint">Cuenta:</span> '+(DS.src==='navegador'&&ACCTS&&ACCTS.length>1?'<select data-acctsel aria-label="Cuenta">'+ACCTS.map(function(a,i){ return '<option value="'+i+'"'+(a.cuenta.usuario===o.cuenta.usuario?' selected':'')+'>'+esc(a.cuenta.nombre)+'</option>'; }).join('')+'</select>':'<b>'+esc((o.cuenta&&(o.cuenta.nombre||o.cuenta.usuario))||'—')+'</b>')+'</span>'+(DS.src==='navegador'?'<span class="okb">● En vivo: se actualiza al guardar en la aplicación</span>':'')+(o.generado?'<span><span class="faint">Generado:</span> <b>'+esc(new Date(o.generado).toLocaleString('es-CO'))+'</b></span>':'')+'<span><span class="faint">Droguerías:</span> <b>'+ds.length+'</b></span><span>'+integ+'</span><span style="margin-left:auto"><button class="btn" data-unload>Cerrar datos</button></span></div>'+(DS.src==='demo'?'<div class="note mt">Datos 100 % de prueba, generados por el propio MVP con su función de demostración.</div>':'')+'</div>';
   if(!d){ c.innerHTML=src+head+'<div class="card empty">El respaldo no contiene droguerías.</div>'; return; }
   var sel=ds.length>1?'<select data-dsel aria-label="Droguería">'+ds.map(function(x,i){ var e=x.establecimiento||{}; return '<option value="'+i+'"'+(i===DIDX?' selected':'')+'>'+esc(e.nombre||e.tradeName||e.legalName||('Droguería '+(i+1)))+'</option>'; }).join('')+'</select>':'';
   var est=d.establecimiento||{}, ek=Object.keys(est), tot=COLLS.reduce(function(a,cc){ return a+(d[cc[0]]||[]).length; },0);
@@ -1110,6 +1123,11 @@ document.addEventListener('click',function(e){
 var _r=R.rutas; R.rutas=function(){ _r(); syncRutasUI(); rutas(); };
 /* ---------- inicio ---------- */
 renderNav(); show(location.hash.slice(1)||'resumen');
+/* Datos del MVP en este navegador: se cargan solos y se actualizan al guardar en la aplicación */
+autoBrowser();
+addEventListener('storage',function(e){ if(!e.key||e.key.indexOf('farmix_')===0) autoBrowser(); });
+addEventListener('focus',function(){ autoBrowser(); });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) autoBrowser(); });
 })();
 </script>
 </body>

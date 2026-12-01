@@ -913,8 +913,10 @@ function migrar(){ if(!data) return;
   data.acciones=data.acciones||[]; data.diagnosticos=data.diagnosticos||[]; data.establecimiento=data.establecimiento||{};
   data.diagBorrador=data.diagBorrador||{resp:{}}; if(data.diagnostico) delete data.diagnostico; if(!data.id) data.id=uid(); migrarPersonal(); (data.residuos||[]).forEach(migrarClase); }
 function seleccionar(){ const a=store.droguerias.find(d=>d.id===store.activeId)||store.droguerias[0]||null; store.activeId=a?a.id:null; data=a; migrar(); }
-function save(){ if(user&&store) writeJSON(storeKey(user),store); }
-function abrirSesion(u){
+function save(){ if(user&&store){ writeJSON(storeKey(user),store); marcarCuentaVisor(user); } }
+// El visor técnico (misma dirección) lee esta marca para mostrar la cuenta en uso.
+function marcarCuentaVisor(u){ try{ LS&&LS.setItem('farmix_ultima_cuenta',u); }catch(_){} }
+function abrirSesion(u){ marcarCuentaVisor(u);
   user=u;
   store=readJSON(storeKey(u))||{droguerias:[],activeId:null};
   const meta=readJSON(META_KEY)||{};
