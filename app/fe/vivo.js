@@ -12,6 +12,8 @@ import { fixLotLines } from './glyphs.js';
 import { readBarcodes, parseGS1 } from './barcode.js';
 import { LOW } from './perf.js';
 import { leerRelieve } from './relieve2.js';
+import { leerRenglones } from './regiones.js';
+import { inferir } from './inferir.js';
 
 export const NAMES = { nombre: 'Nombre', concentracion: 'Concentración', formaFarmaceutica: 'Forma', laboratorio: 'Laboratorio',
   registroSanitario: 'Registro INVIMA', lote: 'Lote', fechaFabricacion: 'Fabricación', vencimiento: 'Vencimiento', codigoBarras: 'Código de barras' };
@@ -61,6 +63,12 @@ export function motorVivo() {
         if (!best[f.field] || best[f.field].relief || best[f.field].n < 2) { best[f.field] = { v: f.value, n: 0, rival: 0, relief: true, forced: false }; n++; }
       }
       return n;
+    },
+    // Renglón por renglón (impresión por puntos, curvas, letra pequeña): se interpretan y se votan como lecturas normales.
+    async renglones(c) {
+      const inf = inferir(await leerRenglones(c, { max: 4 }));
+      for (const [f, v] of Object.entries(inf)) if (v && !v.deducido) vote(f, v.value, 1);
+      return inf;
     },
     forzar(f) { if (best[f]) best[f].forced = true; },
     sure, best,

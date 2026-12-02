@@ -15,6 +15,8 @@ import { verifyFields } from './verify.js';
 import { processFile, blobToCanvas, freeCanvas, enhance } from './photos.js';
 import { readBarcodes, parseGS1 } from './barcode.js';
 import { LOW } from './perf.js';
+import { leerRenglones } from './regiones.js';
+import { inferir } from './inferir.js';
 
 const LD = ['lote', 'vencimiento', 'fechaFabricacion'];
 async function morePasses(canvas, o, prog, alive = () => true, hiSrc = null) {
@@ -104,6 +106,22 @@ export async function leerEmpaque(file, prog = () => {}) {
     const o = { ...extractFields(res.lines), res, baseW: canvas.width, baseH: canvas.height };
     await morePasses(canvas, o, prog, () => true, src);
     await verifyFields(o.fields, src, o.baseW, t => prog(t));
+    // Renglones pequeños, impresos por puntos o en superficies curvas: se ubican, se amplían y se leen uno por uno
+    // en varias versiones; luego se interpretan (LOT, B.No, E:, P:, símbolos, fechas en cualquier formato).
+    if (!o.fields.some(f => f.field === 'lote' && !f.doubt) || !o.fields.some(f => f.field === 'vencimiento' && !f.doubt)) {
+      try {
+        const hc = await blobToCanvas(src, 3000); const vs = await leerRenglones(hc, { prog: t => prog(t) }); freeCanvas(hc);
+        const inf = inferir(vs), NOM = { lote: 'Número de lote', vencimiento: 'Fecha de vencimiento', fechaFabricacion: 'Fecha de fabricación' };
+        for (const [f, v] of Object.entries(inf)) {
+          if (!v) continue; const cur = o.fields.find(x => x.field === f);
+          if (cur && !cur.doubt) continue;
+          if (cur && cur.value.replace(/\s/g, '') === v.value.replace(/\s/g, '')) { cur.doubt = false; cur.checked = true; cur.notes = [...(cur.notes || []), 'Confirmado por la lectura renglón por renglón.']; continue; }
+          o.fields = o.fields.filter(x => x.field !== f).concat({ field: f, label: NOM[f], value: v.value, conf: null, doubt: v.deducido || v.votos < 3, checked: !(v.deducido || v.votos < 3),
+            notes: [v.deducido ? 'Deducido: fecha sin etiqueta (la más tardía se toma como vencimiento). Compárelo con el empaque.' : `Leído renglón por renglón (coincide en ${v.votos} lecturas).`] });
+        }
+        o.res.text += '\n— Lectura por renglones —\n' + (vs[0] || []).map(l => l.text).join('\n');
+      } catch { /* sin renglones legibles */ }
+    }
     // Código GS1 del empaque: trae lote y vencimiento exactos.
     let gs1 = null;
     try {

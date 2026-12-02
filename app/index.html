@@ -603,7 +603,7 @@ body[data-sec="personal"]{--accent:#0891B2;--accent-2:#0E7490}
 .fe-vivo{margin:2px 0 10px;padding:10px;border-radius:12px;background:rgba(11,122,102,.06)}.fe-st{font-size:13px;line-height:1.4;color:var(--muted,#5b6b65)}
 .fe-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fe-chip{font:inherit;font-size:12.5px;border-radius:999px;padding:4px 10px;border:1px solid transparent}
 .fe-chip.ok{background:rgba(11,122,102,.14);color:#075e4f}.fe-chip.warn{background:rgba(234,88,12,.10);color:#9a3412;border-color:rgba(234,88,12,.35);cursor:pointer}.fe-chip small{opacity:.8}
-.fe-acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fe-rel{margin-top:8px;font:inherit;font-size:12.5px;font-weight:700;color:#0B7A66;background:none;border:1px dashed rgba(11,122,102,.45);border-radius:999px;padding:5px 12px;cursor:pointer}.fe-rel:disabled{opacity:.5}.fe-acc[hidden]{display:none}
+.fe-acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fe-rel{margin-top:8px;font:inherit;font-size:12.5px;font-weight:700;color:#0B7A66;background:none;border:1px dashed rgba(11,122,102,.45);border-radius:999px;padding:5px 12px;cursor:pointer}.fe-rel:disabled{opacity:.5}.fe-bts{display:flex;flex-wrap:wrap;gap:6px}.fe-flash{color:#fff;background:#0B7A66;border-style:solid}.fe-tip{margin-top:6px;font-size:12.5px;padding:6px 10px;border-radius:10px;background:rgba(234,88,12,.12);color:#9a3412}.fe-tip[hidden]{display:none}.fe-acc[hidden]{display:none}
 .fe-form{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;width:100%;margin-top:4px;padding:10px;border-radius:12px;background:var(--surface,#fff);border:1px solid rgba(11,122,102,.25)}
 .fe-form .field{margin:0}.fe-form label{font-size:12px}.fe-form .fe-full,.fe-form .fe-err,.fe-form .fe-btns,.fe-form .fe-form-t{grid-column:1/-1}.fe-form-t{font-weight:800;font-size:13.5px;color:#0B7A66}
 .fe-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.fe-btns .btn-primary{flex:1 1 60%;justify-content:center}
@@ -2579,6 +2579,29 @@ function feCrop(v,w){ const vw=v.videoWidth, vh=v.videoHeight; if(!vw||!vh) retu
 function feCropRaw(v,w){ const vw=v.videoWidth, vh=v.videoHeight; if(!vw||!vh) return null; const vb=v.getBoundingClientRect(), m=w.querySelector('.sc-marco').getBoundingClientRect();
   const s=Math.max(vb.width/vw,vb.height/vh), ox=(vb.width-vw*s)/2, oy=(vb.height-vh*s)/2, sx=Math.max(0,(vb.left+vb.width*.01-vb.left-ox)/s), sy=Math.max(0,(m.top-vb.top-oy)/s), sw=Math.min(vw-sx,vb.width*.98/s), sh=Math.min(vh-sy,m.height/s);
   const k=Math.min(2,1600/sw), c=document.createElement('canvas'); c.width=Math.round(sw*k); c.height=Math.round(sh*k); c.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height); return c; }
+// Promedio de cuadros: con cámaras malas o poca luz la imagen trae ruido; si la caja está quieta se promedian los
+// últimos cuadros (el texto queda igual y el ruido baja). Si se movió, se empieza de nuevo.
+function fePromedio(w,c){ const x=c.getContext('2d',{willReadFrequently:true}), d=x.getImageData(0,0,c.width,c.height), p=d.data, n=c.width*c.height;
+  let A=w._feAcc; if(!A||A.w!==c.width||A.h!==c.height){ w._feAcc={w:c.width,h:c.height,a:Float32Array.from({length:n},(_,i)=>p[i*4]),k:1}; return c; }
+  let dif=0; for(let i=0;i<n;i+=7) dif+=Math.abs(p[i*4]-A.a[i]/A.k); dif/=n/7;
+  if(dif>14){ A.a=Float32Array.from({length:n},(_,i)=>p[i*4]); A.k=1; return c; }
+  if(A.k>=4){ for(let i=0;i<n;i++) A.a[i]*=0.75; A.k*=0.75; }
+  for(let i=0;i<n;i++) A.a[i]+=p[i*4]; A.k++;
+  for(let i=0;i<n;i++){ const v=A.a[i]/A.k; p[i*4]=p[i*4+1]=p[i*4+2]=v; } x.putImageData(d,0,0); return c; }
+// Luz y reflejo del recuadro: con poca luz se enciende la linterna sola (una vez); con reflejo se avisa cómo evitarlo.
+function feLuz(w,c){ const x=c.getContext('2d',{willReadFrequently:true}), p=x.getImageData(0,0,c.width,c.height).data; let m=0,sat=0; const n=p.length/4;
+  for(let i=0;i<p.length;i+=16){ m+=p[i]; if(p[i]>=250) sat++; } m/=n/4; sat/=n/4;
+  const tip=w.querySelector('.fe-tip'), track=_cam&&_cam.getVideoTracks()[0], caps=track&&track.getCapabilities?track.getCapabilities():{};
+  if(m<65&&caps.torch&&!w._feTorch){ w._feTorch=1; track.applyConstraints({advanced:[{torch:true}]}).then(()=>{ const l=w.querySelector('[data-luz]'); if(l) l.setAttribute('aria-pressed','true'); }).catch(()=>{}); }
+  if(tip){ const t=sat>0.06?'Hay reflejo de luz sobre el texto: inclina un poco la caja (o el frasco) hasta que el brillo salga del lote.':m<55?'Hay poca luz: acércate a una ventana o usa «Foto con flash».':''; tip.textContent=t; tip.hidden=!t; } }
+// Foto con flash en alta resolución (la cámara de fotos del teléfono, no el video): mucho más detalle para lote y fecha.
+async function feFotoFlash(w){ const v=w.querySelector('video'), track=_cam&&_cam.getVideoTracks()[0]; if(!track) return; const st=w.querySelector('.fe-st'); let blob=null;
+  if(st) st.textContent='Tomando foto con flash…';
+  try{ if('ImageCapture' in window){ const ic=new ImageCapture(track), pc=await ic.getPhotoCapabilities().catch(()=>null), fl=pc&&pc.fillLightMode&&pc.fillLightMode.includes('flash');
+      blob=await ic.takePhoto(fl?{fillLightMode:'flash'}:{}); } }catch(e){ blob=null; }
+  if(!blob){ const caps=track.getCapabilities?track.getCapabilities():{}; if(caps.torch){ try{ await track.applyConstraints({advanced:[{torch:true}]}); }catch(e){} await _dorm(700); }
+    const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d').drawImage(v,0,0); blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.95)); c.width=c.height=0; }
+  try{ await fotoEmpaqueEscaner(w,new File([blob],'foto-flash.jpg',{type:'image/jpeg'}),()=>{}); }catch(e){ if(st) st.textContent='No se pudo leer la foto: '+((e&&e.message)||e); } }
 function feCuadro(v){ const vw=v.videoWidth, vh=v.videoHeight, k=Math.min(1,1600/Math.max(vw,vh)), c=document.createElement('canvas'); c.width=Math.round(vw*k); c.height=Math.round(vh*k); c.getContext('2d').drawImage(v,0,0,c.width,c.height); return c; }
 function nombreConocido(n){ const q=normTxt(n).split(' ').filter(x=>x.length>2); if(!q.length) return '';
   const todos=[...(data.lotes||[]).map(l=>l.producto),...(data.vencimientos||[]).map(v=>v.producto)].filter(Boolean);
@@ -2619,7 +2642,7 @@ function fePintar(w,M){ const box=w.querySelector('[data-fe]'); if(!box||!box.fi
 function feRevisar(w,M){ if(!M.sure('lote')) return false; const n=normLote(M.best.lote.v), l=n&&data.lotes.find(x=>normLote(x.lote)===n); if(!l) return false;
   const caja=w.querySelector('[data-cam]'), est=w.querySelector('[data-est]'); if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){}
   if(caja){ caja.classList.add('ok'); if(est) est.textContent='Lote encontrado por su número: '+l.producto; } _feSeq++; setTimeout(()=>{ pararCamara(); closeSheet(); verLote(l.id); toast('Lote '+l.lote+' encontrado'); },450); return true; }
-function feCaja(w){ const box=w.querySelector('[data-fe]'); if(!box.firstChild) box.innerHTML='<div class="fe-vivo"><div class="fe-st"></div><div class="fe-chips"></div><button type="button" class="fe-rel" data-rel>Lote o fecha en relieve (sin tinta): leer relieve</button><div class="fe-acc" hidden></div></div>'; return box.querySelector('.fe-st'); }
+function feCaja(w){ const box=w.querySelector('[data-fe]'); if(!box.firstChild) box.innerHTML='<div class="fe-vivo"><div class="fe-st"></div><div class="fe-chips"></div><div class="fe-bts"><button type="button" class="fe-rel fe-flash" data-flash>📸 Foto con flash (alta calidad)</button><button type="button" class="fe-rel" data-rel>Lote o fecha en relieve: leer relieve</button></div><div class="fe-tip" hidden></div><div class="fe-acc" hidden></div></div>'; return box.querySelector('.fe-st'); }
 async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent='Preparando la lectura del lote y el vencimiento de la caja…';
   const M0={datos:()=>[],sure:()=>false,best:{},forzar(){}}; fePintar(w,M0);
   let M; try{ const mod=await import('./fe/vivo.js'); await mod.preparar((t,f)=>{ if(seq===_feSeq) st.textContent='Preparando la lectura de texto: '+t+(f!=null&&f>0&&f<1?' '+Math.round(f*100)+' %':''); }); M=mod.motorVivo(); w._feM=M; }
@@ -2628,11 +2651,15 @@ async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent=
   const relieve=async()=>{ const rc=feCropRaw(v,w); if(!rc) return; tRel=performance.now(); st.textContent='Buscando lote y vencimiento EN RELIEVE (sin tinta)…';
     try{ const k=await M.relieve(rc,()=>{}); st.textContent=k?'Se leyó texto en relieve: tócalo abajo si coincide con la caja.':'No se encontró texto en relieve. Inclina un poco la caja para que la luz marque el relieve.'; fePintar(w,M); }catch(e){} finally{ rc.width=rc.height=0; } };
   const rb=w.querySelector('[data-rel]'); if(rb) rb.onclick=()=>{ relPend=true; rb.disabled=true; setTimeout(()=>rb.disabled=false,4000); };
+  const fb=w.querySelector('[data-flash]'); if(fb) fb.onclick=async()=>{ fb.disabled=true; try{ await feFotoFlash(w); } finally{ fb.disabled=false; } };
   while(_cam&&seq===_feSeq){ if(document.hidden||v.readyState<2){ await _dorm(250); continue; }
     const falta2=!M.sure('lote')||!M.sure('vencimiento'), ahora=performance.now();
     if(relPend||(falta2&&ahora-t0>4000&&ahora-tRel>7000)){ relPend=false; await relieve(); if(seq!==_feSeq) break; }
     try{ if(n%2===0){ const fc=feCuadro(v); try{ await M.codigos(fc); }finally{ fc.width=fc.height=0; } }
-      const c=feCrop(v,w); if(!c){ await _dorm(200); continue; } const txt=await M.leer(c); c.width=c.height=0; if(seq!==_feSeq) break;
+      const c=feCrop(v,w); if(!c){ await _dorm(200); continue; } fePromedio(w,c);
+      if(performance.now()-(w._feLuzT||0)>2000){ w._feLuzT=performance.now(); try{ const rc=feCropRaw(v,w); if(rc){ feLuz(w,rc); rc.width=rc.height=0; } }catch(e){} }
+      const txt=await M.leer(c); c.width=c.height=0; if(seq!==_feSeq) break;
+      if(n%3===2&&(!M.sure('lote')||!M.sure('vencimiento'))){ const rc=feCropRaw(v,w); if(rc){ try{ await M.renglones(rc); }catch(e){} rc.width=rc.height=0; } }
       const falta=['lote','vencimiento'].filter(f=>!M.sure(f)).map(f=>f==='lote'?'lote':'vencimiento');
       st.textContent=falta.length?(txt.length>2?'Leyendo la caja… falta: '+falta.join(' y ')+'. Acerca esa parte al recuadro, sin reflejos.':'Si es una caja, acércala (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Elige qué hacer con estos datos.';
       fePintar(w,M); if(feRevisar(w,M)) return; }catch(e){ await _dorm(300); }
