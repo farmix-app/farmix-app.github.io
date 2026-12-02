@@ -2632,10 +2632,10 @@ function abrirEscaner(modo){ modo=modo==='vivo'?'vivo':'qr'; const QR=modo==='qr
   const ov=document.getElementById('overlay'), obs=new MutationObserver(()=>{ if(!ov.classList.contains('open')){ pararCamara(); obs.disconnect(); } }); obs.observe(ov,{attributes:true,attributeFilter:['class']}); }
 /* ---------- Lectura del empaque dentro del mismo escáner (motor en vivo de FARMA-ETIQUETA, fe/vivo.js) ---------- */
 let _feSeq=0; const _dorm=ms=>new Promise(r=>setTimeout(r,ms)), normLote=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-function feCrop(v,w){ const vw=v.videoWidth, vh=v.videoHeight; if(!vw||!vh) return null; const vb=v.getBoundingClientRect(), m=w.querySelector('.sc-marco').getBoundingClientRect();
+function feCrop(v,w,ancho=1400){ const vw=v.videoWidth, vh=v.videoHeight; if(!vw||!vh) return null; const vb=v.getBoundingClientRect(), m=w.querySelector('.sc-marco').getBoundingClientRect();
   const s=Math.max(vb.width/vw,vb.height/vh), ox=(vb.width-vw*s)/2, oy=(vb.height-vh*s)/2, gx0=vb.left+vb.width*.01, gx1=vb.right-vb.width*.01;   // todo el ancho visible: el lote suele ir al borde de la caja
   const sx=Math.max(0,(gx0-vb.left-ox)/s), sy=Math.max(0,(m.top-vb.top-oy)/s), sw=Math.min(vw-sx,(gx1-gx0)/s), sh=Math.min(vh-sy,m.height/s);
-  const k=Math.min(2.5,1400/sw), c=document.createElement('canvas'); c.width=Math.round(sw*k); c.height=Math.round(sh*k); const x=c.getContext('2d',{willReadFrequently:true}); x.filter='grayscale(1) contrast(1.25)'; x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height); return c; }
+  const k=Math.min(2.5,ancho/sw), c=document.createElement('canvas'); c.width=Math.round(sw*k); c.height=Math.round(sh*k); const x=c.getContext('2d',{willReadFrequently:true}); x.filter='grayscale(1) contrast(1.25)'; x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height); return c; }
 function feCropRaw(v,w){ const vw=v.videoWidth, vh=v.videoHeight; if(!vw||!vh) return null; const vb=v.getBoundingClientRect(), m=w.querySelector('.sc-marco').getBoundingClientRect();
   const s=Math.max(vb.width/vw,vb.height/vh), ox=(vb.width-vw*s)/2, oy=(vb.height-vh*s)/2, sx=Math.max(0,(vb.left+vb.width*.01-vb.left-ox)/s), sy=Math.max(0,(m.top-vb.top-oy)/s), sw=Math.min(vw-sx,vb.width*.98/s), sh=Math.min(vh-sy,m.height/s);
   const k=Math.min(2,1600/sw), c=document.createElement('canvas'); c.width=Math.round(sw*k); c.height=Math.round(sh*k); c.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height); return c; }
@@ -2716,28 +2716,18 @@ async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent=
   const M0={datos:()=>[],sure:()=>false,best:{},forzar(){}}; fePintar(w,M0);
   let M; try{ const mod=await import('./fe/vivo.js'); await mod.preparar((t,f)=>{ if(seq===_feSeq) st.textContent='Preparando la lectura de texto: '+t+(f!=null&&f>0&&f<1?' '+Math.round(f*100)+' %':''); }); M=mod.motorVivo(); w._feM=M; try{ if(await mod.motorNativo()){ w._feNat=true; st.textContent='Lector del celular (Google ML Kit) listo: apunta al lote y al vencimiento.'; } }catch(e){} }
   catch(e){ st.textContent='La lectura del lote y el vencimiento no está disponible ahora (necesita conexión la primera vez). El QR sigue funcionando.'; return; }
-  let n=0, t0=performance.now(), tRel=0, relPend=false, ema=0;
-  const relieve=async()=>{ const rc=feCropRaw(v,w); if(!rc) return; tRel=performance.now(); st.textContent='Buscando también el lote y la fecha en relieve (sin tinta)…';
-    try{ const k=await M.relieve(rc,()=>{}); if(k) st.textContent='Se leyó texto en relieve: tócalo abajo si coincide con la caja.'; fePintar(w,M); }catch(e){} finally{ rc.width=rc.height=0; } };
+  // Igual que el escáner en vivo de FARMA-ETIQUETA: en cada imagen solo se lee el texto del recuadro (y el código de barras en
+  // paralelo, hasta encontrarlo). Termina solo al confirmar el lote y el vencimiento.
+  let n=0;
   while(_cam&&seq===_feSeq){ if(document.hidden||v.readyState<2){ await _dorm(250); continue; }
-    const falta2=!M.sure('lote')||!M.sure('vencimiento'), ahora=performance.now();
-    // Lote en relieve (sin tinta): se busca solo. Con el lector de Google ML Kit (app Android) es rápido y se intenta seguido;
-    // en el navegador es pesado, así que se intenta de vez en cuando para no frenar la lectura de lo impreso.
-    const nat=!!w._feNat, cada=nat?6000:(ema>900?45000:25000);
-    if(relPend||(falta2&&ahora-t0>(nat?3000:8000)&&ahora-tRel>cada)){ relPend=false; await relieve(); if(seq!==_feSeq) break; }
-    try{ if(n%2===0){ const fc=feCuadro(v); try{ await M.codigos(fc); }finally{ fc.width=fc.height=0; } }
-      const c=feCrop(v,w); if(!c){ await _dorm(200); continue; } fePromedio(w,c);
-      if(performance.now()-(w._feLuzT||0)>2000){ w._feLuzT=performance.now(); try{ const rc=feCropRaw(v,w); if(rc){ feLuz(w,rc); rc.width=rc.height=0; } }catch(e){} }
-      const tL=performance.now(), txt=await M.leer(c); c.width=c.height=0; if(seq!==_feSeq) break; ema=ema?ema*.7+(performance.now()-tL)*.3:performance.now()-tL; const lento=ema>900;   // teléfono lento: menos trabajo extra por imagen
-      if((lento?n%6===5:n%3===2)&&(!M.sure('lote')||!M.sure('vencimiento'))){ const rc=feCropRaw(v,w); if(rc){ try{ await M.renglones(rc); }catch(e){} rc.width=rc.height=0; } }
-      if((w._feRefl||0)>0.03&&(!M.sure('lote')||!M.sure('vencimiento'))){   // reflejo: se juntan 5 imágenes y se quita el brillo
-        const buf=w._feBuf||(w._feBuf=[]); const rc=feCropRaw(v,w); if(rc) buf.push(rc); while(buf.length>5) { const o=buf.shift(); o.width=o.height=0; }
-        if(buf.length>=4&&performance.now()-(w._feFusT||0)>(lento?5000:1500)&&buf.every(c=>c.width===buf[0].width&&c.height===buf[0].height)){ w._feFusT=performance.now();
-          st.textContent='Quitando el reflejo (junta varias imágenes)…';
-          try{ const S=await import('./fe/sinreflejo.js'), f=S.fusionar(buf); await M.leer(f); await M.renglones(f); f.width=f.height=0; }catch(e){} } }
-      const falta=['lote','vencimiento'].filter(f=>!M.sure(f)).map(f=>f==='lote'?'lote':'vencimiento');
-      st.textContent=falta.length?(txt.length>2?'Leyendo la caja… falta: '+falta.join(' y ')+'. Acerca esa parte al recuadro, sin reflejos.':'Si es una caja, acércala (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Elige qué hacer con estos datos.';
-      fePintar(w,M); if(feRevisar(w,M)) return; }catch(e){ await _dorm(300); }
+    const c=feCrop(v,w,M.lento?1000:1400); if(!c){ await _dorm(200); continue; }
+    try{ const barP=M.sure('codigoBarras')?null:(async()=>{ const fc=feCuadro(v); try{ await M.codigos(fc); }finally{ fc.width=fc.height=0; } })().catch(()=>{});
+      const txt=await M.leer(c); if(barP) await barP; if(seq!==_feSeq) break;
+      const falta=['lote','vencimiento'].filter(f=>!M.sure(f));
+      st.textContent=falta.length?(txt.length>2?'Leyendo… falta: '+falta.join(' y ')+'. Acerca esa parte al recuadro, sin reflejos.':'Acerca la caja (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Revisa y guarda.';
+      fePintar(w,M); if(feRevisar(w,M)) return;
+      if(!falta.length){ if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){} const e2=w.querySelector('[data-est]'); if(e2) e2.textContent='✓ Lote y vencimiento leídos'; break; } }
+    catch(e){ await _dorm(300); } finally{ c.width=c.height=0; }
     n++; } }
 /* ---------- Apoyo por internet: IA gratis (Gemini) e INVIMA (datos.gov.co) ---------- */
 async function feImagenIA(w){ const v=w.querySelector('video');

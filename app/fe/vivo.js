@@ -25,7 +25,7 @@ export const motorNativo = nativeOcrEngine;
 
 export function motorVivo() {
   const votes = {}, best = {}, vistos = {}; let n = 0, barDone = false, lectura = 0;   // vistos: en cuántas imágenes distintas apareció cada valor
-  const sure = f => !!best[f] && (best[f].forced || (!best[f].relief && best[f].n >= need(f) && best[f].n >= 2 * best[f].rival && (best[f].n >= 9 || (vistos[f]?.[best[f].v]?.size || 0) >= 2)));
+  const sure = f => !!best[f] && (best[f].forced || (!best[f].relief && best[f].n >= need(f) && best[f].n >= 2 * best[f].rival));
   const vote = (f, v, w = 1) => {   // (v y w pueden cambiar si la lectura completa a otra)
     if (!v || !NAMES[f]) return;
     const k = (votes[f] ||= {});
