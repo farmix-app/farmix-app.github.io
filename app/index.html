@@ -2543,7 +2543,7 @@ function abrirEscaner(){ const camOK=!!(navigator.mediaDevices&&navigator.mediaD
       if(caps&&caps.torch){ luz.hidden=false; luz.onclick=async()=>{ const on=luz.getAttribute('aria-pressed')!=='true'; try{ await track.applyConstraints({advanced:[{torch:on}]}); luz.setAttribute('aria-pressed',String(on)); }catch(e){} }; }
       const dec=await obtenerDecodificador(); if(est) est.textContent='Buscando el QR o leyendo la caja…';
       const loop=async()=>{ if(!_cam) return; try{ const t=await dec(v); if(t&&codigoDesdeTexto(t)&&hallado(t)) return; }catch(e){} setTimeout(loop,220); }; loop(); textoVivo(w,v); }
-    catch(err){ b.disabled=false; if(est) est.textContent='Cámara no disponible'; const n=err&&err.name;
+    catch(err){ b.disabled=false; if(est) est.textContent='Cámara no disponible'; feCaja(w); fePintar(w,{datos:()=>[],sure:()=>false,best:{},forzar(){}}); const n=err&&err.name;
       nota(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError'?'El permiso de la cámara está bloqueado. Actívalo en la configuración del navegador para este sitio, o usa la foto del código.':n==='NotFoundError'||n==='OverconstrainedError'?'No se encontró una cámara en este dispositivo. Usa la foto del código.':'No se pudo abrir la cámara. Revisa que el navegador tenga permiso de cámara para este sitio y que otra aplicación no la esté usando; mientras tanto, usa la foto del código.',true); } };
   openSheet({title:'Escanear lote o empaque', body:w, foot:[mkBtn('Cerrar','btn-soft',()=>{ pararCamara(); closeSheet(); }),mkBtn('Buscar código','btn-primary',()=>hallado(w.querySelector('#sc_code').value))]});
   const ov=document.getElementById('overlay'), obs=new MutationObserver(()=>{ if(!ov.classList.contains('open')){ pararCamara(); obs.disconnect(); } }); obs.observe(ov,{attributes:true,attributeFilter:['class']}); }
@@ -2559,9 +2559,9 @@ function feDatos(M){ const b=f=>M.best[f]&&M.best[f].v||'', ok=f=>M.sure(f)?'alt
     c:{producto:ok('nombre'),registro:ok('registroSanitario'),lote:ok('lote'),vence:ok('vencimiento'),cantidad:'baja'} }; }
 function fePintar(w,M){ const box=w.querySelector('[data-fe]'); if(!box||!box.firstChild) return; const ch=box.querySelector('.fe-chips'), acc=box.querySelector('.fe-acc'), D=M.datos();
   ch.innerHTML=''; D.forEach(d=>{ if(d.ok) ch.appendChild(node(`<span class="fe-chip ok">✓ ${esc(d.label)}: ${esc(d.v)}</span>`)); else { const b=node(`<button type="button" class="fe-chip warn" title="Tocar si coincide con la caja">… ${esc(d.label)}: ${esc(d.v)} <small>(tocar si es correcto)</small></button>`); b.onclick=()=>{ M.forzar(d.f); fePintar(w,M); feRevisar(w,M); }; ch.appendChild(b); } });
-  const hay=M.sure('lote')||M.sure('vencimiento'), d=feDatos(M);
+  const hay=true, d=feDatos(M);   // el formulario se muestra siempre: se va llenando a medida que el escáner lee la caja
   if(hay&&!acc.childElementCount){ const est=data.estantes||[];
-    acc.innerHTML=`<div class="fe-form"><div class="fe-form-t">Revisa que coincida con la caja y guarda</div>
+    acc.innerHTML=`<div class="fe-form"><div class="fe-form-t">Guardar lote</div><div class="fe-full muted small" style="margin:-4px 0 2px">Los datos que el escáner lee de la caja aparecen aquí solos. Revísalos, completa lo que falte y guarda.</div>
       <div class="field fe-full"><label>Medicamento</label><input data-k="producto" maxlength="120"></div>
       <div class="field"><label>Lote</label><input data-k="lote" maxlength="40"></div><div class="field"><label>Vence</label><input data-k="vence" type="date"></div>
       <div class="field"><label>Cantidad</label><input data-k="cantidad" type="number" min="1" step="1" inputmode="numeric" placeholder="Unidades"></div>
@@ -2571,7 +2571,7 @@ function fePintar(w,M){ const box=w.querySelector('[data-fe]'); if(!box||!box.fi
     acc.querySelectorAll('[data-k]').forEach(x=>x.addEventListener('input',()=>x.dataset.edit='1'));
     const val=k=>acc.querySelector(`[data-k="${k}"]`).value.trim(), err=t=>{ acc.querySelector('.fe-err').innerHTML=t?'<div class="note" style="background:var(--danger-soft);color:var(--danger-ink);margin:6px 0 0">'+t+'</div>':''; };
     const btns=acc.querySelector('.fe-btns');
-    btns.appendChild(mkBtn(icon('check')+'Guardar lote','btn-primary',()=>{ const v={producto:val('producto'),lote:val('lote').toUpperCase(),vence:val('vence'),cantidad:val('cantidad'),registro:feDatos(M).registro}, resp=val('resp'), estId=val('estante');
+    btns.appendChild(mkBtn(icon('check')+'Guardar lote','btn-primary',()=>{ const v={producto:val('producto'),lote:val('lote').toUpperCase(),vence:val('vence'),cantidad:val('cantidad'),registro:feDatos(w._feM||M).registro}, resp=val('resp'), estId=val('estante');
       const f=[]; if(!v.producto) f.push('el medicamento'); if(!v.lote) f.push('el lote'); if(!v.vence) f.push('la fecha de vencimiento'); if(!/^\d+$/.test(v.cantidad)||+v.cantidad<1) f.push('la cantidad (número entero)'); if(!resp) f.push('el responsable');
       if(f.length){ err('Falta '+f.join(', ')+'.'); return; }
       const ahora=new Date().toISOString(); data.config.ultResp=resp;
@@ -2580,7 +2580,7 @@ function fePintar(w,M){ const box=w.querySelector('[data-fe]'); if(!box||!box.fi
       if(ex){ ex.cantidad=(Number(ex.cantidad)||0)+Number(v.cantidad); data.movLotes.push({id:uid(),loteId:ex.id,tipo:'entrada',cantidad:Number(v.cantidad),responsable:resp,nota:'Sumado al lote existente (escáner en vivo)',fecha:ahora}); save(); render(); toast('Cantidad sumada al lote '+ex.lote); return; }
       const l={id:uid(),codigo:codigoLote(),producto:v.producto,registro:v.registro,lote:v.lote,vence:v.vence,cantidad:Number(v.cantidad),estanteId:estId,etapa:'recepcion',responsable:resp,origen:'Escáner en vivo (lector de FARMA-ETIQUETA)',documento:'',verificado:{por:resp,fecha:ahora},creado:ahora,estado:'activo'};
       data.lotes.push(l); data.movLotes.push({id:uid(),loteId:l.id,tipo:'entrada',cantidad:l.cantidad,responsable:resp,nota:'Recepción',fecha:ahora,hacia:estId}); save(); render(); toast('Lote guardado'); verEtiquetas([l],'Lote guardado: imprime su etiqueta'); }));
-    btns.appendChild(mkBtn('Guardar en Vencimientos','btn-soft',()=>{ const d2=feDatos(M), v={producto:val('producto'),lote:val('lote'),fecha:val('vence'),cantidad:+val('cantidad')||0};
+    btns.appendChild(mkBtn('Guardar en Vencimientos','btn-soft',()=>{ const d2=feDatos(w._feM||M), v={producto:val('producto'),lote:val('lote'),fecha:val('vence'),cantidad:+val('cantidad')||0};
       if(!v.producto||!v.fecha){ err('Falta el medicamento o la fecha de vencimiento.'); return; }
       _feSeq++; pararCamara(); closeSheet(); data.vencimientos.push({producto:v.producto,titular:d2.titular,registro:d2.registro,lote:v.lote,fecha:v.fecha,cantidad:v.cantidad,costo:0,destino:DESTINOS[0],soporte:''}); save(); current='vencimientos'; render(); toast('Producto guardado en Vencimientos'); })); }
   if(hay){ [['producto',d.producto],['lote',d.lote],['vence',d.vence]].forEach(([k,x])=>{ const el=acc.querySelector(`[data-k="${k}"]`); if(el&&!el.dataset.edit&&x) el.value=x; }); }
@@ -2590,6 +2590,7 @@ function feRevisar(w,M){ if(!M.sure('lote')) return false; const n=normLote(M.be
   if(caja){ caja.classList.add('ok'); if(est) est.textContent='Lote encontrado por su número: '+l.producto; } _feSeq++; setTimeout(()=>{ pararCamara(); closeSheet(); verLote(l.id); toast('Lote '+l.lote+' encontrado'); },450); return true; }
 function feCaja(w){ const box=w.querySelector('[data-fe]'); if(!box.firstChild) box.innerHTML='<div class="fe-vivo"><div class="fe-st"></div><div class="fe-chips"></div><div class="fe-acc" hidden></div></div>'; return box.querySelector('.fe-st'); }
 async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent='Preparando la lectura del lote y el vencimiento de la caja…';
+  const M0={datos:()=>[],sure:()=>false,best:{},forzar(){}}; fePintar(w,M0);
   let M; try{ const mod=await import('./fe/vivo.js'); await mod.preparar((t,f)=>{ if(seq===_feSeq) st.textContent='Preparando la lectura de texto: '+t+(f!=null&&f>0&&f<1?' '+Math.round(f*100)+' %':''); }); M=mod.motorVivo(); w._feM=M; }
   catch(e){ st.textContent='La lectura del lote y el vencimiento no está disponible ahora (necesita conexión la primera vez). El QR sigue funcionando.'; return; }
   let n=0;
