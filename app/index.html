@@ -662,14 +662,26 @@ body[data-sec="lotes"]{--accent:#6D28D9;--accent-2:#7C3AED}
 .lt-conf{display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;margin-top:4px;color:var(--warn-ink)}.lt-conf input{width:18px;height:18px}
 .lt-ficha{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin-bottom:12px}
 .lt-qr{background:#fff;border-radius:10px;padding:6px;border:1px solid var(--line);line-height:0}.lt-ficha .lt-qr svg{width:150px;height:150px}
-.lt-etqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.lt-etq{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center;border:1px dashed var(--line);border-radius:12px;padding:8px}.lt-etq .lt-qr svg{width:72px;height:72px}
+.etq-seg{margin:6px 0 12px}.etq-prev{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px;border-radius:14px;background:repeating-linear-gradient(45deg,rgba(11,122,102,.035) 0 10px,transparent 10px 20px),#f4f7f6}
+.etq{width:63mm;height:36mm;box-sizing:border-box;border:.3mm dashed #a9b8b2;border-radius:2.6mm;overflow:hidden;display:grid;grid-template-rows:5.6mm 1fr;background:#fff;color:#10221c;font-family:system-ui,'Segoe UI',Arial,sans-serif;break-inside:avoid;box-shadow:0 1px 2px rgba(16,34,28,.08);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.etq-top{background:linear-gradient(90deg,#0B7A66,#0E5F52);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 2.6mm;font-size:6.4pt;font-weight:800;letter-spacing:.08em}
+.etq-cuerpo{display:grid;grid-template-columns:22mm 1fr;gap:2.4mm;padding:1.6mm 2.6mm;align-items:center;min-height:0}
+.etq-qr{line-height:0}.etq-qr svg{width:22mm;height:22mm;display:block}
+.etq-txt{min-width:0;display:flex;flex-direction:column;gap:.7mm}
+.etq-prod{font-size:7.8pt;font-weight:800;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.etq-fila{display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:6pt;color:#53645e;text-transform:uppercase;letter-spacing:.04em;border-top:.2mm solid #e3eae7;padding-top:.6mm}
+.etq-fila b{font:700 8pt ui-monospace,'Cascadia Mono',Menlo,monospace;color:#10221c;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.etq-vence b{color:#0B7A66}.etq-cod{font:6pt ui-monospace,Menlo,monospace;color:#7a8a84;letter-spacing:.04em}
+.etq.grande{width:95mm;height:50mm;grid-template-rows:7.2mm 1fr}.etq.grande .etq-top{font-size:8pt;padding:0 3.5mm}.etq.grande .etq-cuerpo{grid-template-columns:34mm 1fr;gap:3.5mm;padding:2.4mm 3.5mm}
+.etq.grande .etq-qr svg{width:34mm;height:34mm}.etq.grande .etq-prod{font-size:10.5pt}.etq.grande .etq-fila{font-size:7.5pt}.etq.grande .etq-fila b{font-size:11pt}.etq.grande .etq-cod{font-size:7.5pt}
+@media (max-width:420px){.etq-prev{padding:10px}.etq.grande{transform:scale(.88);transform-origin:top center;margin-bottom:-6mm}}
 .lt-cam{position:relative;border-radius:14px;overflow:hidden;background:#000;margin-bottom:10px}.lt-cam video{display:block;width:100%;max-height:52vh;object-fit:cover}.lt-mira{position:absolute;inset:18%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
 .lt-prog{height:12px;border-radius:99px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}.lt-prog div{height:100%;background:var(--accent);border-radius:99px}
 .lt-filtros{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}.lt-filtros .search{flex:1 1 240px}.lt-filtros select{flex:0 1 220px;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:10px}
 .lt-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.lt-h h2{margin:0}
 .tw-l{overflow-x:auto}.tw-l:focus-visible,.sheet-body:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.lt-t{width:100%;border-collapse:collapse;font-size:.88rem}.lt-t th,.lt-t td{padding:8px;border-bottom:1px solid var(--line);text-align:left}.lt-t .n{text-align:right}
 #lblPrint{display:none}
-@media print{body.print-lbl>*:not(#lblPrint){display:none!important}body.print-lbl #lblPrint{display:grid!important;grid-template-columns:repeat(3,1fr);gap:4mm}.lbl{display:grid;grid-template-columns:26mm 1fr;gap:3mm;align-items:center;border:1px solid #999;padding:3mm;break-inside:avoid;font:8.5pt sans-serif;color:#000}.lbl svg{width:26mm;height:26mm}}
+@media print{body.print-lbl>*:not(#lblPrint){display:none!important}body.print-lbl #lblPrint{display:flex!important;flex-wrap:wrap;gap:1.5mm;align-content:flex-start;margin:0;padding:0;width:auto}body.print-lbl,html:has(body.print-lbl){margin:0!important;padding:0!important;display:block!important;max-width:none!important;width:auto!important}body.print-lbl .etq{box-shadow:none}body.print-lbl{background:#fff!important}@page{margin:8mm}}
 </style>
 <style id="calidad-fase1">
 /* Calidad del frontend · fase 1: contraste WCAG AA, legibilidad y accesibilidad. Ver CHANGELOG. */
@@ -2487,10 +2499,20 @@ function movimiento(l){ const est=data.estantes||[]; const w=node(`<div><p class
 function pasarAVencidos(l){ confirmar('¿Pasar el lote '+l.lote+' a Vencimientos para gestionar su destino final (devolución o destrucción) y registrar la pérdida?',{ok:'Pasar a Vencimientos',peligro:false}).then(ok=>{ if(!ok) return;
   const v={id:uid(),producto:l.producto,lote:l.lote,registro:l.registro,fecha:l.vence,cantidad:Number(l.cantidad)||0,costo:0,destino:'Pendiente de gestión',loteQR:l.codigo}; data.vencimientos.push(v); l.estado='en_vencidos'; l.vencimientoId=v.id;
   data.movLotes.push({id:uid(),loteId:l.id,tipo:'baja',cantidad:Number(l.cantidad)||0,responsable:data.config.ultResp||'',nota:'Pasado a control de vencidos',fecha:new Date().toISOString()}); save(); closeSheet(); render(); toast('Lote pasado a Vencimientos'); }); }
-function verEtiquetas(L,titulo){ const w=node(`<div><p class="muted" style="margin-top:0">Cada lote tiene su código QR único. Imprime las etiquetas y pégalas en el estante o en la caja.</p><div class="lt-etqs">${L.map(l=>`<div class="lt-etq"><div class="lt-qr">${qrSVG(payloadQR(l),3)}</div><div><b>${esc(l.producto)}</b><div class="muted small">Lote ${esc(l.lote)} · vence ${esc(fechaCorta(l.vence))}</div><div class="muted small">${esc(l.codigo)}</div></div></div>`).join('')}</div></div>`);
-  const she=openSheet({title:titulo||'Etiquetas QR', body:w, foot:[mkBtn('Cerrar','btn-soft',closeSheet),mkBtn(icon('print')+'Imprimir etiquetas','btn-primary',()=>imprimirEtiquetas(L))]}); const sbe=she&&she.querySelector('.sheet-body'); if(sbe){ sbe.setAttribute('tabindex','0'); sbe.setAttribute('aria-label','Etiquetas QR'); } }
+let _etqTam='caja';
+const fechaEtq=f=>{ const m=String(f||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?`${m[3]}/${m[2]}/${m[1]}`:'Sin fecha'; };
+function etiquetaHTML(l,tam){ const e=(data.estantes||[]).find(x=>x.id===l.estanteId);
+  return `<div class="etq ${tam==='estante'?'grande':''}"><div class="etq-top"><span>FARMIX · LOTE</span><span>${esc(e?e.codigo:'Sin ubicar')}</span></div>
+    <div class="etq-cuerpo"><div class="etq-qr">${qrSVG(payloadQR(l),3)}</div><div class="etq-txt"><div class="etq-prod">${esc(l.producto)}</div>
+      <div class="etq-fila"><span>Lote</span><b>${esc(l.lote)}</b></div><div class="etq-fila etq-vence"><span>Vence</span><b>${fechaEtq(l.vence)}</b></div>
+      <div class="etq-cod">${esc(l.codigo)}</div></div></div></div>`; }
+function verEtiquetas(L,titulo){ const w=node(`<div><p class="muted" style="margin-top:0">Así se imprimen. Recorta cada etiqueta por la línea punteada y pégala en la caja o en el borde del estante. Al escanear el QR se abre la ficha del lote.</p>
+  <div class="segment etq-seg" role="tablist" aria-label="Tamaño de la etiqueta"><button data-t="caja">Para caja · 63 × 36 mm</button><button data-t="estante">Para estante · 95 × 50 mm</button></div><div class="etq-prev"></div></div>`);
+  const prev=w.querySelector('.etq-prev'), pinta=()=>{ prev.innerHTML=L.map(l=>etiquetaHTML(l,_etqTam)).join(''); w.querySelectorAll('[data-t]').forEach(b=>{ b.classList.toggle('active',b.dataset.t===_etqTam); b.setAttribute('aria-selected',String(b.dataset.t===_etqTam)); }); };
+  w.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ _etqTam=b.dataset.t; pinta(); }); pinta();
+  const she=openSheet({title:titulo||'Etiquetas QR', body:w, foot:[mkBtn('Cerrar','btn-soft',closeSheet),mkBtn(icon('print')+'Imprimir '+L.length+' etiqueta'+(L.length===1?'':'s'),'btn-primary',()=>imprimirEtiquetas(L))]}); const sbe=she&&she.querySelector('.sheet-body'); if(sbe){ sbe.setAttribute('tabindex','0'); sbe.setAttribute('aria-label','Etiquetas QR'); } }
 function imprimirEtiquetas(L){ let p=document.getElementById('lblPrint'); if(!p){ p=document.createElement('div'); p.id='lblPrint'; document.body.appendChild(p); }
-  p.innerHTML=L.map(l=>`<div class="lbl">${qrSVG(payloadQR(l),3)}<div><b>${esc(l.producto)}</b><br>Lote ${esc(l.lote)}<br>Vence ${esc(l.vence)}<br>${esc(nomEstante(l.estanteId))}<br><small>${esc(l.codigo)}</small></div></div>`).join('');
+  p.innerHTML=L.map(l=>etiquetaHTML(l,_etqTam)).join('');
   document.body.classList.add('print-lbl'); const fin=()=>{ document.body.classList.remove('print-lbl'); window.removeEventListener('afterprint',fin); }; window.addEventListener('afterprint',fin); setTimeout(()=>{ try{ window.print(); }catch(e){} setTimeout(fin,1500); },60); }
 /* ---------- Escáner de códigos QR ---------- */
 async function obtenerDecodificador(){ // Detector nativo (Android/Chrome) o jsQR (iPhone/Safari y demás)
