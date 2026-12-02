@@ -1273,7 +1273,7 @@ function render(){ try{ if(typeof data!=='undefined'&&data) fePrecalentar(); }ca
 
 /* ================= Acceso ================= */
 let authModo='login';
-function renderAuth(){
+function renderAuth(){ setTimeout(ofrecerInstalar,0);
   const hay=true; if(!Object.keys(users).length&&!renderAuth.visto) authModo='registro'; renderAuth.visto=true;
   const a=document.getElementById('auth');
   a.classList.remove('go'); if(!sinMovimiento()) a.classList.add('cine');
@@ -1533,8 +1533,14 @@ function tarjetaPrivacidad(){ const c=node(`<section class="card fx-priv-card" a
   const a=c.querySelector('.fx-off-acc'); a.appendChild(mkBtn('Leer el aviso','btn-soft',verPrivacidad)); a.appendChild(mkBtn('Acepto','btn-primary',aceptarPrivacidad)); return c; }
 /* ---------- Uso sin conexión: aviso de red, instalación y herramientas guardadas ---------- */
 const OFF_LIBS='farmix-libs-v1';
-let _fxInstalar=null; window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); _fxInstalar=e; if(current==='inicio'&&user&&data) render(); });
-window.addEventListener('appinstalled',()=>{ _fxInstalar=null; toast('FARMIX quedó instalado en este dispositivo'); if(current==='inicio') render(); });
+let _fxInstalar=null; window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); _fxInstalar=e; if(current==='inicio'&&user&&data) render(); ofrecerInstalar(); });
+/* Instalar desde Chrome: Google crea la app (WebAPK), por eso funciona también en celulares que no dejan instalar archivos APK
+   (por ejemplo, los comprados a crédito). Se ofrece en la pantalla de entrada. */
+function ofrecerInstalar(){ const a=document.getElementById('auth'); if(!a||a.hidden||!_fxInstalar||esInstalado()||document.getElementById('fxInst')) return;
+  const b=node(`<button type="button" id="fxInst" class="btn btn-soft" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;box-shadow:0 8px 24px -10px rgba(0,0,0,.35)">${icon('dl')}Instalar FARMIX en este celular</button>`);
+  b.onclick=async()=>{ const e=_fxInstalar; if(!e) return; e.prompt(); try{ await e.userChoice; }catch(x){} _fxInstalar=null; b.remove(); };
+  document.body.appendChild(b); }
+window.addEventListener('appinstalled',()=>{ _fxInstalar=null; const ib=document.getElementById('fxInst'); if(ib) ib.remove(); toast('FARMIX quedó instalado en este dispositivo'); if(current==='inicio') render(); });
 function avisoRed(){ let el=document.getElementById('fx-red'); if(!el){ el=document.createElement('div'); el.id='fx-red'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite'); document.body.appendChild(el); }
   const off=!navigator.onLine; el.className=off?'off':'on'; el.textContent=off?'Sin conexión: puedes seguir registrando; los datos quedan en este dispositivo.':'Conexión restablecida.'; el.hidden=false; clearTimeout(el._t); el._t=setTimeout(()=>{ el.hidden=true; },off?6000:3000); const mini=document.getElementById('fxRedMini'); if(mini) mini.hidden=!off; }
 window.addEventListener('offline',avisoRed); window.addEventListener('online',avisoRed); if(!navigator.onLine) setTimeout(avisoRed,0);
