@@ -2712,26 +2712,26 @@ async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent=
   const M0={datos:()=>[],sure:()=>false,best:{},forzar(){}}; fePintar(w,M0);
   let M; try{ const mod=await import('./fe/vivo.js'); await mod.preparar((t,f)=>{ if(seq===_feSeq) st.textContent='Preparando la lectura de texto: '+t+(f!=null&&f>0&&f<1?' '+Math.round(f*100)+' %':''); }); M=mod.motorVivo(); w._feM=M; try{ if(await mod.motorNativo()){ w._feNat=true; st.textContent='Lector del celular (Google ML Kit) listo: apunta al lote y al vencimiento.'; } }catch(e){} }
   catch(e){ st.textContent='La lectura del lote y el vencimiento no está disponible ahora (necesita conexión la primera vez). El QR sigue funcionando.'; return; }
-  let n=0, t0=performance.now(), tRel=0, relPend=false;
+  let n=0, t0=performance.now(), tRel=0, relPend=false, ema=0;
   const relieve=async()=>{ const rc=feCropRaw(v,w); if(!rc) return; tRel=performance.now(); st.textContent='Buscando lote y vencimiento EN RELIEVE (sin tinta)…';
     try{ const k=await M.relieve(rc,()=>{}); st.textContent=k?'Se leyó texto en relieve: tócalo abajo si coincide con la caja.':'No se encontró texto en relieve. Inclina un poco la caja para que la luz marque el relieve.'; fePintar(w,M); }catch(e){} finally{ rc.width=rc.height=0; } };
   const rb=w.querySelector('[data-rel]'); if(rb) rb.onclick=()=>{ relPend=true; rb.disabled=true; setTimeout(()=>rb.disabled=false,4000); };
   const fb=w.querySelector('[data-flash]'); if(fb) fb.onclick=async()=>{ fb.disabled=true; try{ await feFotoFlash(w); } finally{ fb.disabled=false; } };
   while(_cam&&seq===_feSeq){ if(document.hidden||v.readyState<2){ await _dorm(250); continue; }
     const falta2=!M.sure('lote')||!M.sure('vencimiento'), ahora=performance.now();
-    if(relPend||(falta2&&ahora-t0>4000&&ahora-tRel>7000)){ relPend=false; await relieve(); if(seq!==_feSeq) break; }
+    if(relPend){ relPend=false; await relieve(); if(seq!==_feSeq) break; }   // el relieve es pesado: solo cuando el usuario lo pide
     try{ if(n%2===0){ const fc=feCuadro(v); try{ await M.codigos(fc); }finally{ fc.width=fc.height=0; } }
       const c=feCrop(v,w); if(!c){ await _dorm(200); continue; } fePromedio(w,c);
       if(performance.now()-(w._feLuzT||0)>2000){ w._feLuzT=performance.now(); try{ const rc=feCropRaw(v,w); if(rc){ feLuz(w,rc); rc.width=rc.height=0; } }catch(e){} }
-      const txt=await M.leer(c); c.width=c.height=0; if(seq!==_feSeq) break;
-      if(n%3===2&&(!M.sure('lote')||!M.sure('vencimiento'))){ const rc=feCropRaw(v,w); if(rc){ try{ await M.renglones(rc); }catch(e){} rc.width=rc.height=0; } }
+      const tL=performance.now(), txt=await M.leer(c); c.width=c.height=0; if(seq!==_feSeq) break; ema=ema?ema*.7+(performance.now()-tL)*.3:performance.now()-tL; const lento=ema>900;   // teléfono lento: menos trabajo extra por imagen
+      if((lento?n%6===5:n%3===2)&&(!M.sure('lote')||!M.sure('vencimiento'))){ const rc=feCropRaw(v,w); if(rc){ try{ await M.renglones(rc); }catch(e){} rc.width=rc.height=0; } }
       if((w._feRefl||0)>0.03&&(!M.sure('lote')||!M.sure('vencimiento'))){   // reflejo: se juntan 5 imágenes y se quita el brillo
         const buf=w._feBuf||(w._feBuf=[]); const rc=feCropRaw(v,w); if(rc) buf.push(rc); while(buf.length>5) { const o=buf.shift(); o.width=o.height=0; }
-        if(buf.length>=4&&performance.now()-(w._feFusT||0)>1500&&buf.every(c=>c.width===buf[0].width&&c.height===buf[0].height)){ w._feFusT=performance.now();
+        if(buf.length>=4&&performance.now()-(w._feFusT||0)>(lento?5000:1500)&&buf.every(c=>c.width===buf[0].width&&c.height===buf[0].height)){ w._feFusT=performance.now();
           st.textContent='Quitando el reflejo (junta varias imágenes)…';
           try{ const S=await import('./fe/sinreflejo.js'), f=S.fusionar(buf); await M.leer(f); await M.renglones(f); f.width=f.height=0; }catch(e){} } }
       const falta=['lote','vencimiento'].filter(f=>!M.sure(f)).map(f=>f==='lote'?'lote':'vencimiento');
-      st.textContent=falta.length?(txt.length>2?'Leyendo la caja… falta: '+falta.join(' y ')+'. Acerca esa parte al recuadro, sin reflejos.':'Si es una caja, acércala (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Elige qué hacer con estos datos.';
+      st.textContent=falta.length?(txt.length>2?'Leyendo la caja… falta: '+falta.join(' y ')+'. Acerca esa parte al recuadro, sin reflejos.'+(performance.now()-t0>12000?' Si está en relieve (sin tinta), toca «Leer relieve».':''):'Si es una caja, acércala (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Elige qué hacer con estos datos.';
       fePintar(w,M); if(feRevisar(w,M)) return; }catch(e){ await _dorm(300); }
     n++; } }
 /* ---------- Apoyo por internet: IA gratis (Gemini) e INVIMA (datos.gov.co) ---------- */
@@ -2794,6 +2794,8 @@ function ilustracionVacia(){ return `<svg class="lt-ilus" viewBox="0 0 200 120" 
 function vLotes(v){ migrar(); const L=data.lotes, E=data.estantes, A=alertasLotes(), u=umbralLotes(), act=L.filter(l=>['vigente','proximo','vencido','sinfecha'].includes(estadoLote(l)));
   const und=act.reduce((t,l)=>t+(Number(l.cantidad)||0),0), dig=E.filter(e=>e.completado).length, pc=E.length?Math.round(dig/E.length*100):0, ult=L.slice().sort((a,b)=>(b.creado||'').localeCompare(a.creado||''))[0];
   const hero=node(`<section class="lt-hero" aria-labelledby="lt-hero-t"><div><h2 id="lt-hero-t">Trazabilidad por lote</h2><p>Cada lote con su código QR único: escanéalo para ver su ficha, moverlo de estante o registrar una salida.</p><div class="acciones"></div></div><div class="lt-hero-qr" aria-hidden="true">${qrSVG(ult?payloadQR(ult):'FARMIX · Lotes y QR',3)}</div></section>`);
+  if(!window._fePre&&!(navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||'')))){ window._fePre=1;   // el lector de la caja se prepara en segundo plano: al abrir el escáner ya está listo
+    setTimeout(()=>{ const ir=()=>import('./fe/vivo.js').then(m=>m.preparar()).catch(()=>{}); window.requestIdleCallback?requestIdleCallback(ir,{timeout:4000}):ir(); },2500); }
   const ac=hero.querySelector('.acciones'), bh=(t,ic,cls,fn)=>{ const b=node(`<button type="button" class="btn-hero ${cls}">${icon(ic)}${t}</button>`); b.onclick=fn; ac.appendChild(b); };
   bh('Escanear QR','qr','',()=>abrirEscaner('qr')); bh('Escáner en vivo','scan','alt',()=>abrirEscaner('vivo')); bh('Registrar recepción','plus','alt',()=>abrirRegistro('recepcion')); bh('Digitalizar estante','qr','alt',()=>{ lotSeg='estantes'; render(); });
   v.appendChild(hero);
