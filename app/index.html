@@ -582,6 +582,12 @@ body[data-sec="personal"]{--accent:#0891B2;--accent-2:#0E7490}
 }
 .ficha-prod{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:0}.ficha-prod dt{font-size:12px;color:var(--muted,#5A6E70)}.ficha-prod dd{margin:2px 0 0;font-weight:700}
 @media (max-width:520px){.ficha-prod{grid-template-columns:1fr}}
+.lector-empaque .le-card{border:1px dashed var(--line,#cfd8d3);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:rgba(11,122,102,.04)}
+.lector-empaque .le-h{display:flex;gap:10px;align-items:flex-start}.lector-empaque .le-h svg{width:22px;height:22px;flex:none;margin-top:2px}
+.lector-empaque .le-h small{display:block;color:var(--muted,#5b6b65);font-size:12.5px;line-height:1.35}
+.le-st{font-size:13px;line-height:1.45;padding:8px 10px;border-radius:10px;background:rgba(2,132,199,.08)}.le-st.ok{background:rgba(11,122,102,.10)}.le-st.bad{background:rgba(234,88,12,.10)}
+.le-st details{margin-top:6px}.le-st pre{white-space:pre-wrap;max-height:180px;overflow:auto;font-size:11.5px;background:rgba(0,0,0,.04);padding:6px;border-radius:8px}
+.le-ok{display:block;color:#0B7A66;font-size:12px;margin-top:3px}.le-sug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;padding:6px 8px;border-radius:8px;background:rgba(234,88,12,.08)}.le-sug small{width:100%}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Crect%20width=%2764%27%20height=%2764%27%20rx=%2715%27%20fill=%27%230A8F77%27/%3E%3Crect%20x=%2719%27%20y=%2713%27%20width=%279%27%20height=%2738%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3Crect%20x=%2719%27%20y=%2713%27%20width=%2728%27%20height=%279%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3Crect%20x=%2719%27%20y=%2729%27%20width=%2721%27%20height=%278%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACNElEQVR4nOyXPWhTURTH/+f2SZLqIAi1g8VS/FjqJugiCO3QRRcXdVEEoaiD1lKLdnBQiZG2Dl2UDCqiq+BSwUVwUPpA0Tp0KAjFoJjSD15fXpu8np77aEuapMlL+pJQ6G+6796TnB/v3Xs5x0AO4eH+y4TlLmJqZ+AoEQxsAWZkCJiQ//rJ4FGnJ/Yye53WR096myINDXFJeAZVRCTepULqCq5FZ9YFwoN9HYrwBkRNqAHMPMWKLjo3H39WnoXC1Vol9/IRtRDzDW8cGbpzXl77W9QB2R8X5A1wN+oGd+sd3loq7NDefYidPotGY5f3nLDmMTmbLPobO5PGq/ExTDt2sbBWQ7ZhM0ow0nkOpw60oVy08MMvHzcPkNwGgUKoEzr3li6ZIPAlkLDmUC56D4z9nSoZ50tgcnY6b273034Ewfb4BHUXiKye/2zunezMmzPlm3/4PYHABY43t+TN3S0g8M+20Pb8AQIX8Mv+xj0oF18CS67rJwwL6SWUiy+BH/8T6Dh4eMPcowJXrOnj3FckkJJLJZeid3zQAtVkR2B7CFg5x6uS47apgDQMX6U2P1Es6PUvE0oq17WSrJLjVgidWwt8LyWg67ph8xOCRudWijku3Yq/qy7Q5Oy6y/RM2T0xk0Fx1BqmkfTt6DevM3LczIB0CUnUCGlI/qRCkQE99gTQO5i0w+qIbhxRZST5+xQttuP6fUs/U25AeKjvkpTLXbJwLND2nHicoUadW9EX2esrAAAA//8OYz6EAAAABklEQVQDAMoVurqA4Rg3AAAAAElFTkSuQmCC">
@@ -1692,11 +1698,65 @@ function nuevoProducto(){
     <div class="field"><label>Costo unitario ($)</label><input type="number" min="0" step="0.01" id="p_v"></div>
     <div class="field full"><label>Destino</label><select id="p_d">${DESTINOS.map(o=>`<option>${o}</option>`).join('')}</select></div>
     <div class="field full"><label>Soporte (acta o nota crédito), si aplica</label><input id="p_s"></div></div>`);
+  w.prepend(lectorEmpaqueUI(w));
   openSheet({title:'Agregar producto', body:w, foot:[mkBtn('Guardar producto','btn-primary',()=>{
     const f=w.querySelector('#p_f').value, n=w.querySelector('#p_n').value.trim();
     if(!n||!f){ toast('Escribe el producto y la fecha de vencimiento'); return; }
     data.vencimientos.push({producto:n,titular:w.querySelector('#p_t').value.trim(),registro:w.querySelector('#p_r').value.trim(),lote:w.querySelector('#p_l').value.trim(),fecha:f,cantidad:+w.querySelector('#p_c').value||0,costo:+w.querySelector('#p_v').value||0,destino:w.querySelector('#p_d').value,soporte:w.querySelector('#p_s').value.trim()});
     save(); closeSheet(); if(current!=='vencimientos') current='vencimientos'; render(); toast('Producto agregado'); })]});
+}
+
+/* ================= Leer empaque (analizador de FARMA-ETIQUETA) ================= */
+// Lee la foto o el PDF del empaque con la misma cadena de FARMA-ETIQUETA (fe/lector.js) y llena el formulario.
+// Lo seguro se llena solo si el campo está vacío; lo dudoso queda como sugerencia bajo el campo. Nunca se guarda solo.
+function vencISO(v){ v=(v||'').trim(); let m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  m=v.match(/^(\d{1,2})\/(\d{4})$/); if(m){ const y=+m[2], mo=+m[1]; const d=new Date(y,mo,0).getDate(); return `${y}-${String(mo).padStart(2,'0')}-${d}`; } return ''; }
+async function pdfAImagen(file){ await cargarLib('pdf'); const pj=window.pdfjsLib; pj.GlobalWorkerOptions.workerSrc=LIB_URL.pdfw;
+  const doc=await pj.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise, pg=await doc.getPage(1), vp=pg.getViewport({scale:1});
+  const k=Math.min(4,3000/Math.max(vp.width,vp.height)), v2=pg.getViewport({scale:k}), c=document.createElement('canvas'); c.width=v2.width; c.height=v2.height;
+  await pg.render({canvasContext:c.getContext('2d'),viewport:v2}).promise; const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)); c.width=c.height=0;
+  return new File([b],'pagina-1.jpg',{type:'image/jpeg'}); }
+function lectorEmpaqueUI(w){
+  const box=node(`<div class="field full lector-empaque"><div class="le-card"><div class="le-h">${icon('search')}<div><b>Leer empaque</b><small>Toma o elige una foto (o un PDF) de la caja: FARMIX lee producto, laboratorio, registro INVIMA, lote y vencimiento.</small></div></div>
+    <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" hidden><div class="le-st" hidden></div></div></div>`);
+  const inp=box.querySelector('input'), st=box.querySelector('.le-st');
+  const btn=mkBtn(icon('up')+'Leer foto o archivo','btn-soft',()=>inp.click()); box.querySelector('.le-card').insertBefore(btn,inp);
+  inp.onchange=async()=>{ const f=inp.files[0]; inp.value=''; if(!f) return;
+    btn.disabled=true; st.hidden=false; st.className='le-st'; st.textContent='Preparando…';
+    try{
+      const img=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)? await pdfAImagen(f) : f;
+      const {leerEmpaque}=await import('./fe/lector.js');
+      const r=await leerEmpaque(img,(t,fr)=>{ st.textContent=t+(fr!=null&&fr>0&&fr<1?` ${Math.round(fr*100)} %`:''); });
+      aplicarLectura(w,r,st);
+    }catch(e){ st.className='le-st bad'; st.textContent='No se pudo leer el empaque: '+((e&&e.message)||e)+' Puedes escribir los datos a mano.'; }
+    finally{ btn.disabled=false; } };
+  return box;
+}
+function aplicarLectura(w,r,st){
+  w.querySelectorAll('.le-sug,.le-ok').forEach(e=>e.remove());
+  const F={}; r.fields.forEach(x=>F[x.field]=x);
+  const nombre=[F.nombre,F.concentracion,F.formaFarmaceutica].filter(Boolean);
+  const prod=nombre.length&&F.nombre? {value:nombre.map(x=>x.value).join(' '), doubt:nombre.some(x=>x.doubt||(x.conf!=null&&x.conf<60)), notes:nombre.flatMap(x=>x.notes||[])} : null;
+  const mapa=[['#p_n','Producto',prod],['#p_t','Laboratorio',F.laboratorio],['#p_r','Registro INVIMA',F.registroSanitario],['#p_l','Lote',F.lote],
+    ['#p_f','Vencimiento',F.vencimiento&&{...F.vencimiento,value:vencISO(F.vencimiento.value),shown:F.vencimiento.value,alt:F.vencimiento.alt&&vencISO(F.vencimiento.alt)}]];
+  let n=0; const rev=[];
+  for(const [sel,lab,f] of mapa){ if(!f||!f.value) continue; const el=w.querySelector(sel), cur=el.value.trim(); if(cur===f.value) continue;
+    const weak=f.doubt||(f.conf!=null&&f.conf<60), cont=el.closest('.field');
+    if(!weak&&!cur){ el.value=f.value; n++; cont.appendChild(node(`<small class="le-ok">✓ Leído del empaque${f.shown?' ('+esc(f.shown)+')':''}. Compáralo con la caja.</small>`)); continue; }
+    rev.push(lab);
+    const sg=node(`<div class="le-sug"><small>${weak?(f.alt?'Dos lecturas posibles, elige la del empaque:':'Lectura dudosa, verifícala:'):'En el empaque se leyó otro valor:'}</small></div>`);
+    [f.value,f.alt].filter((v,i,a)=>v&&a.indexOf(v)===i).forEach(v=>sg.appendChild(mkBtn(`Usar «${esc(sel==='#p_f'&&v===f.value&&f.shown?f.shown:v)}»`,'btn-ghost btn-sm',()=>{ el.value=v; sg.remove(); })));
+    if(f.notes&&f.notes.length) sg.appendChild(node(`<small class="muted">${esc(f.notes[0])}</small>`));
+    cont.appendChild(sg); }
+  const falta=[['lote',F.lote],['vencimiento',F.vencimiento]].filter(([,x])=>!x).map(([k])=>k);
+  const q=r.quality||{};
+  st.className='le-st'+(n?' ok':' bad');
+  st.innerHTML=`<b>${n?`Se llenaron ${n} dato(s) desde el empaque`:'No se pudo llenar ningún dato con seguridad'}</b> (${r.secs} s${r.gs1?', con el código GS1 del empaque':''}). Compara con la caja antes de guardar.`
+    +(rev.length?`<br>Para revisar: ${rev.join(', ')} (elige la opción bajo cada campo).`:'')
+    +(falta.length?`<br>No se encontró ${falta.join(' ni ')}: toma otra foto más cerca de esa parte o escríbelo.`:'')
+    +(q.blurry||q.shiny?`<br>⚠ La foto ${q.blurry?'parece borrosa':'tiene reflejos'}: tómala ${q.blurry?'más cerca y enfocando el lote':'inclinando la caja para quitar el brillo'}.`:'')
+    +`<details><summary>Ver qué leyó FARMIX</summary><pre>${esc((r.text||'').slice(0,4000))}</pre></details>`;
+  toast(n?`${n} dato(s) leídos del empaque`:'Revisa la lectura del empaque');
 }
 
 /* ================= Vista: Verificación de segregación ================= */
