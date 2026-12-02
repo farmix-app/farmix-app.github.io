@@ -2638,10 +2638,13 @@ function abrirEscaner(modo){ modo=modo==='vivo'?'vivo':'qr'; const QR=modo==='qr
   const ov=document.getElementById('overlay'), obs=new MutationObserver(()=>{ if(!ov.classList.contains('open')){ pararCamara(); obs.disconnect(); } }); obs.observe(ov,{attributes:true,attributeFilter:['class']}); }
 /* ---------- Lectura del empaque dentro del mismo escáner (motor en vivo de FARMA-ETIQUETA, fe/vivo.js) ---------- */
 let _feSeq=0; const _dorm=ms=>new Promise(r=>setTimeout(r,ms)), normLote=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-function feCrop(v,w,ancho=1400){ const vw=v.videoWidth, vh=v.videoHeight; if(!vw||!vh) return null; const vb=v.getBoundingClientRect(), m=w.querySelector('.sc-marco').getBoundingClientRect();
+function feCrop(v,w,ancho=1400,parte=0){ const vw=v.videoWidth, vh=v.videoHeight; if(!vw||!vh) return null; const vb=v.getBoundingClientRect(), m=w.querySelector('.sc-marco').getBoundingClientRect();
   const s=Math.max(vb.width/vw,vb.height/vh), ox=(vb.width-vw*s)/2, oy=(vb.height-vh*s)/2, gx0=vb.left+vb.width*.01, gx1=vb.right-vb.width*.01;   // todo el ancho visible: el lote suele ir al borde de la caja
-  const sx=Math.max(0,(gx0-vb.left-ox)/s), sy=Math.max(0,(m.top-vb.top-oy)/s), sw=Math.min(vw-sx,(gx1-gx0)/s), sh=Math.min(vh-sy,m.height/s);
-  const k=Math.min(2.5,ancho/sw), c=document.createElement('canvas'); c.width=Math.round(sw*k); c.height=Math.round(sh*k); const x=c.getContext('2d',{willReadFrequently:true}); x.filter='grayscale(1) contrast(1.25)'; x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height); return c; }
+  const gy0=vb.top+vb.height*.03, gy1=vb.bottom-vb.height*.03;   // y casi todo el alto visible: el recuadro es solo una guía (el registro suele ir abajo)
+  const sx=Math.max(0,(gx0-vb.left-ox)/s), sy=Math.max(0,(gy0-vb.top-oy)/s), sw=Math.min(vw-sx,(gx1-gx0)/s), sh=Math.min(vh-sy,(gy1-gy0)/s);
+  // parte 1 a 4: un cuarto del recuadro (2 x 2, con traslapo) ampliado, para que la letra pequeña (registro, lote) no se pierda
+  let X=sx, Y=sy, W=sw, H=sh, k; if(parte){ const col=(parte-1)%2, fil=parte>2?1:0; W=sw*.6; H=sh*.6; X=sx+sw*.4*col; Y=sy+sh*.4*fil; k=Math.min(2.5,Math.max(1.8,(ancho*.7)/W)); } else k=Math.min(2.5,ancho/sw);
+  const c=document.createElement('canvas'); c.width=Math.round(W*k); c.height=Math.round(H*k); const x=c.getContext('2d',{willReadFrequently:true}); x.filter='grayscale(1) contrast(1.25)'; x.drawImage(v,X,Y,W,H,0,0,c.width,c.height); return c; }
 function feCropRaw(v,w){ const vw=v.videoWidth, vh=v.videoHeight; if(!vw||!vh) return null; const vb=v.getBoundingClientRect(), m=w.querySelector('.sc-marco').getBoundingClientRect();
   const s=Math.max(vb.width/vw,vb.height/vh), ox=(vb.width-vw*s)/2, oy=(vb.height-vh*s)/2, sx=Math.max(0,(vb.left+vb.width*.01-vb.left-ox)/s), sy=Math.max(0,(m.top-vb.top-oy)/s), sw=Math.min(vw-sx,vb.width*.98/s), sh=Math.min(vh-sy,m.height/s);
   const k=Math.min(2,1600/sw), c=document.createElement('canvas'); c.width=Math.round(sw*k); c.height=Math.round(sh*k); c.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height); return c; }
@@ -2727,7 +2730,7 @@ async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent=
   // paralelo, hasta encontrarlo). Termina solo al confirmar el lote y el vencimiento.
   let n=0;
   while(_cam&&seq===_feSeq){ if(document.hidden||v.readyState<2){ await _dorm(250); continue; }
-    const c=feCrop(v,w,M.lento?1000:1400); if(!c){ await _dorm(200); continue; }
+    const c=feCrop(v,w,M.lento?1000:1400,n%5);   // imagen completa y luego sus 4 partes ampliadas if(!c){ await _dorm(200); continue; }
     try{ const barP=M.sure('codigoBarras')?null:(async()=>{ const fc=feCuadro(v); try{ await M.codigos(fc); }finally{ fc.width=fc.height=0; } })().catch(()=>{});
       const txt=await M.leer(c); if(barP) await barP; if(seq!==_feSeq) break;
       const falta=['lote','vencimiento'].filter(f=>!M.sure(f));
