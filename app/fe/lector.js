@@ -8,7 +8,7 @@
 import { recognize, nativeOcrEngine, initOCR } from './ocr.js';
 import { extractFields } from './extract.js';
 import { readBoxes, mergeBoxes } from './boxes.js';
-import { readReliefAuto } from './relief.js';
+import { leerRelieve } from './relieve2.js';
 import { readTiles } from './tiles.js';
 import { fixLotLines } from './glyphs.js';
 import { verifyFields } from './verify.js';
@@ -67,10 +67,15 @@ async function morePasses(canvas, o, prog, alive = () => true, hiSrc = null) {
   }
   // Lote y fechas EN RELIEVE (troquelados sin tinta): siempre quedan pendientes de revisión, nunca se dan por seguros.
   // Es la lectura más pesada: en teléfonos lentos no se hace sola (para esos casos está «Escanear lote y fechas»).
-  if (!LOW && need()) {
+  if (need()) {
     try {
-      const rl = await readReliefAuto(canvas, t => prog(t));
-      if (rl.length) merge({ lines: rl, text: rl.map(l => l.text).join('\n') }, 'Leído en RELIEVE (marcado sin tinta): esta lectura confunde dígitos con frecuencia. Compárelo carácter por carácter con el empaque.', true, true);
+      const rr = await leerRelieve(canvas, { prog: t => prog(t) });
+      for (const f of rr.fields || []) if (LD.includes(f.field) && miss(f.field)) {
+        o.fields = o.fields.filter(x => x.field !== f.field).concat({ field: f.field, label: { lote: 'Número de lote', vencimiento: 'Fecha de vencimiento', fechaFabricacion: 'Fecha de fabricación' }[f.field], value: f.value, conf: null, doubt: true, checked: false,
+          notes: ['Leído en RELIEVE (marcado sin tinta), reconstruyendo los caracteres a partir de la luz y la sombra. Compárelo con el empaque.'] });
+        if (f.field === 'vencimiento') o.warnings = [];
+      }
+      if (rr.lines?.length) o.res.text += '\n— Lectura en relieve —\n' + rr.lines.map(l => l.text).join('\n');
     } catch { /* sin texto en relieve */ }
   }
   if (!(LOW && native) && need()) {

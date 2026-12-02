@@ -11,6 +11,7 @@ import { readBoxes } from './boxes.js';
 import { fixLotLines } from './glyphs.js';
 import { readBarcodes, parseGS1 } from './barcode.js';
 import { LOW } from './perf.js';
+import { leerRelieve } from './relieve2.js';
 
 export const NAMES = { nombre: 'Nombre', concentracion: 'Concentración', formaFarmaceutica: 'Forma', laboratorio: 'Laboratorio',
   registroSanitario: 'Registro INVIMA', lote: 'Lote', fechaFabricacion: 'Fabricación', vencimiento: 'Vencimiento', codigoBarras: 'Código de barras' };
@@ -20,7 +21,7 @@ export const preparar = prog => initOCR(prog);
 
 export function motorVivo() {
   const votes = {}, best = {}; let n = 0, barDone = false;
-  const sure = f => !!best[f] && (best[f].forced || (best[f].n >= need(f) && best[f].n >= 2 * best[f].rival));
+  const sure = f => !!best[f] && (best[f].forced || (!best[f].relief && best[f].n >= need(f) && best[f].n >= 2 * best[f].rival));
   const vote = (f, v, w = 1) => {
     if (!v || !NAMES[f]) return;
     const k = (votes[f] ||= {}); k[v] = (k[v] || 0) + w;
@@ -52,9 +53,18 @@ export function motorVivo() {
     },
     // Resultado de una lectura completa de foto (lector.js): lo no dudoso cuenta como seguro.
     desdeFoto(fields) { for (const f of fields) if (NAMES[f.field] && f.value) { vote(f.field, f.value, f.doubt ? 1 : 9); } },
+    // Lote y fechas EN RELIEVE (sin tinta): nunca se dan por seguros; quedan para que el usuario los toque si coinciden.
+    async relieve(c, prog) {
+      const r = await leerRelieve(c, { prog });
+      let n = 0;
+      for (const f of r.fields || []) if (['lote', 'vencimiento', 'fechaFabricacion'].includes(f.field) && f.value && !sure(f.field)) {
+        if (!best[f.field] || best[f.field].relief || best[f.field].n < 2) { best[f.field] = { v: f.value, n: 0, rival: 0, relief: true, forced: false }; n++; }
+      }
+      return n;
+    },
     forzar(f) { if (best[f]) best[f].forced = true; },
     sure, best,
-    datos() { return Object.keys(NAMES).filter(f => best[f]).map(f => ({ f, label: NAMES[f], v: best[f].v, ok: sure(f) })); },
+    datos() { return Object.keys(NAMES).filter(f => best[f]).map(f => ({ f, label: NAMES[f] + (best[f].relief ? ' (relieve)' : ''), v: best[f].v, ok: sure(f) })); },
     lento: LOW,
   };
 }
