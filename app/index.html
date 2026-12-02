@@ -621,7 +621,7 @@ body[data-sec="personal"]{--accent:#0891B2;--accent-2:#0E7490}
 .fe-chip.ok{background:rgba(11,122,102,.14);color:#075e4f}.fe-chip.warn{background:rgba(234,88,12,.10);color:#9a3412;border-color:rgba(234,88,12,.35);cursor:pointer}.fe-chip small{opacity:.8}
 .fe-ia{margin-top:10px;display:flex;flex-direction:column;gap:8px}.fe-ia-t{font-weight:800;font-size:14px}.fe-ia-p{margin:0;padding-left:20px;font-size:13.5px}.fe-ia-k{display:flex;gap:8px}.fe-ia-k input{flex:1;min-width:0}.fe-inv{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid rgba(11,122,102,.35);border-radius:12px;font-size:13.5px}.fe-inv.mal{border-color:var(--danger-ink,#B42340)}.fe-inv.mal strong{color:var(--danger-ink,#B42340)}.fe-inv .btn{margin-top:6px;align-self:flex-start}
 .fe-acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fe-rel{margin-top:8px;font:inherit;font-size:12.5px;font-weight:700;color:#0B7A66;background:none;border:1px dashed rgba(11,122,102,.45);border-radius:999px;padding:5px 12px;cursor:pointer}.fe-rel:disabled{opacity:.5}.fe-bts{display:flex;flex-wrap:wrap;gap:6px}.fe-flash{color:#fff;background:#0B7A66;border-style:solid}.fe-tip{margin-top:6px;font-size:12.5px;padding:6px 10px;border-radius:10px;background:rgba(234,88,12,.12);color:#9a3412}.fe-tip[hidden]{display:none}.fe-acc[hidden]{display:none}
-.fe-form{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;width:100%;margin-top:4px;padding:10px;border-radius:12px;background:var(--surface,#fff);border:1px solid rgba(11,122,102,.25)}
+.fe-sub{font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#0B7A66;margin-top:6px}.fe-form{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;width:100%;margin-top:4px;padding:10px;border-radius:12px;background:var(--surface,#fff);border:1px solid rgba(11,122,102,.25)}
 .fe-form .field{margin:0}.fe-form label{font-size:12px}.fe-form .fe-full,.fe-form .fe-err,.fe-form .fe-btns,.fe-form .fe-form-t{grid-column:1/-1}.fe-form-t{font-weight:800;font-size:13.5px;color:#0B7A66}
 .fe-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.fe-btns .btn-primary{flex:1 1 60%;justify-content:center}
 
@@ -1754,12 +1754,29 @@ function fichaProducto(x,e,d){
   const w=node(`<div><dl class="ficha-prod">${filas.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>${data.demo?'<p class="muted small">Datos simulados. Laboratorios y registros deben confirmarse en la consulta oficial del INVIMA.</p>':''}</div>`);
   openSheet({title:'Ficha del producto', body:w, foot:[mkBtn('Cerrar','btn-primary',()=>closeSheet())]});
 }
+/* ---------- Datos del medicamento por casillas: nombre, concentración, forma, principio activo, laboratorio y registro ---------- */
+const FORMAS_MED='TABLETAS?(?: (?:RECUBIERTAS?|CUBIERTAS?|MASTICABLES?|EFERVESCENTES?|DE LIBERACI[OÓ]N \\S+))?|C[AÁ]PSULAS?(?: (?:BLANDAS?|DURAS?))?|GRAGEAS?|COMPRIMIDOS?|JARABE|SUSPENSI[OÓ]N(?: ORAL)?|SOLUCI[OÓ]N(?: ORAL| INYECTABLE| OFT[AÁ]LMICA)?|GOTAS|CREMA|UNG[UÜ]ENTO|GEL|POLVO(?: PARA \\S+)?|INYECTABLE|AMPOLLAS?|[OÓ]VULOS?|SUPOSITORIOS?|EMULSI[OÓ]N|LOCI[OÓ]N|AEROSOL|INHALADOR|PARCHES?|SOBRES?|ELIXIR';
+// Separa un texto como «Amoxicilina 500 mg cápsulas» en {nombre, concentracion, forma}.
+function separarMed(t){ t=(t||'').replace(/\s+/g,' ').trim(); if(!t) return {nombre:'',concentracion:'',forma:''};
+  let forma='', conc='';
+  const mf=t.match(new RegExp('(?:\\s)('+FORMAS_MED+')(?=$|[\\s,.;])','i')); if(mf){ forma=mf[1].trim(); t=(t.slice(0,mf.index)+' '+t.slice(mf.index+mf[0].length)); }
+  const mc=t.match(/\d+(?:[.,]\d+)?\s*(?:mg|g|mcg|µg|ug|ml|mL|UI|U|%)(?:\s*\/\s*\d*(?:[.,]\d+)?\s*(?:mg|g|ml|mL|dosis|UI|%)?)*(?:\s*(?:\+|y)\s*\d+(?:[.,]\d+)?\s*(?:mg|g|mcg|ml|UI|%))*/i);
+  if(mc){ conc=mc[0].trim(); t=t.slice(0,mc.index)+' '+t.slice(mc.index+mc[0].length); }
+  else { const md=t.match(/\s(\d+(?:[.,]\d+)?(?:\/\d+(?:[.,]\d+)?)+)\s*$/); if(md){ conc=md[1]; t=t.slice(0,md.index); } }   // «160/5/12.5» sin unidad
+  return {nombre:t.replace(/\s+/g,' ').replace(/^[\s,;:\-]+|[\s,;:\-]+$/g,'').trim(), concentracion:conc, forma:forma}; }
+// Nombre completo que se guarda en «producto» (listas, QR, reportes y exportaciones lo siguen usando)
+function nombreMed(v){ return [v.nombre,v.concentracion,v.forma].filter(Boolean).join(' ').replace(/\s+/g,' ').trim(); }
+function partesMed(v){ v=v||{}; return v.nombre?v:{...v,...separarMed(v.producto||'')}; }
+const MED_CAMPOS=[['nombre','Nombre del medicamento','Ej.: Amoxicilina'],['concentracion','Concentración','Ej.: 500 mg'],['forma','Forma farmacéutica','Ej.: Cápsulas'],['principio','Principio activo','Ej.: Amoxicilina trihidrato'],['laboratorio','Laboratorio o titular','Ej.: Tecnoquímicas'],['registro','Registro sanitario INVIMA','Tal como aparece en el empaque']];
 function nuevoProducto(pre){
   pre=pre&&!(pre instanceof Event)&&typeof pre==='object'?pre:{};
   const w=node(`<div class="form">
-    <div class="field full"><label>Producto</label><input id="p_n" placeholder="Ej: Amoxicilina 500 mg cápsulas"></div>
-    <div class="field"><label>Laboratorio o titular</label><input id="p_t" maxlength="120" placeholder="Ej: Tecnoquímicas"></div>
-    <div class="field"><label>Registro sanitario INVIMA</label><input id="p_r" maxlength="60" placeholder="Tal como aparece en el empaque"></div>
+    <div class="field full"><label for="p_n">Nombre del medicamento</label><input id="p_n" maxlength="80" placeholder="Ej.: Amoxicilina"></div>
+    <div class="field"><label for="p_cc">Concentración</label><input id="p_cc" maxlength="40" placeholder="Ej.: 500 mg"></div>
+    <div class="field"><label for="p_ff">Forma farmacéutica</label><input id="p_ff" maxlength="60" placeholder="Ej.: Cápsulas"></div>
+    <div class="field full"><label for="p_pa">Principio activo</label><input id="p_pa" maxlength="120" placeholder="Ej.: Amoxicilina trihidrato"></div>
+    <div class="field"><label for="p_t">Laboratorio o titular</label><input id="p_t" maxlength="120" placeholder="Ej.: Tecnoquímicas"></div>
+    <div class="field"><label for="p_r">Registro sanitario INVIMA</label><input id="p_r" maxlength="60" placeholder="Tal como aparece en el empaque"></div>
     <div class="field"><label>Lote</label><input id="p_l"></div>
     <div class="field"><label>Fecha de vencimiento</label><input type="date" id="p_f"></div>
     <div class="field"><label>Cantidad</label><input type="number" min="0" id="p_c"></div>
@@ -1767,12 +1784,13 @@ function nuevoProducto(pre){
     <div class="field full"><label>Destino</label><select id="p_d">${DESTINOS.map(o=>`<option>${o}</option>`).join('')}</select></div>
     <div class="field full"><label>Soporte (acta o nota crédito), si aplica</label><input id="p_s"></div></div>`);
   w.prepend(lectorEmpaqueUI(w));
-  [['#p_n','producto'],['#p_t','titular'],['#p_r','registro'],['#p_l','lote'],['#p_f','fecha']].forEach(([q,k])=>{ if(pre[k]) w.querySelector(q).value=pre[k]; });
+  if(pre.producto&&!pre.nombre) Object.assign(pre,separarMed(pre.producto));
+  [['#p_n','nombre'],['#p_cc','concentracion'],['#p_ff','forma'],['#p_pa','principio'],['#p_t','titular'],['#p_r','registro'],['#p_l','lote'],['#p_f','fecha']].forEach(([q,k])=>{ if(pre[k]) w.querySelector(q).value=pre[k]; });
   if(Object.values(pre).some(Boolean)) w.querySelector('.le-st').hidden=false, w.querySelector('.le-st').textContent='Datos del escáner en vivo. Compáralos con la caja antes de guardar.';
   openSheet({title:'Agregar producto', body:w, foot:[mkBtn('Guardar producto','btn-primary',()=>{
-    const f=w.querySelector('#p_f').value, n=w.querySelector('#p_n').value.trim();
-    if(!n||!f){ toast('Escribe el producto y la fecha de vencimiento'); return; }
-    data.vencimientos.push({producto:n,titular:w.querySelector('#p_t').value.trim(),registro:w.querySelector('#p_r').value.trim(),lote:w.querySelector('#p_l').value.trim(),fecha:f,cantidad:+w.querySelector('#p_c').value||0,costo:+w.querySelector('#p_v').value||0,destino:w.querySelector('#p_d').value,soporte:w.querySelector('#p_s').value.trim()});
+    const f=w.querySelector('#p_f').value, g=q=>w.querySelector(q).value.trim(), m={nombre:g('#p_n'),concentracion:g('#p_cc'),forma:g('#p_ff'),principio:g('#p_pa')}, n=nombreMed(m);
+    if(!m.nombre||!f){ toast('Escribe el nombre del medicamento y la fecha de vencimiento'); return; }
+    data.vencimientos.push({producto:n,...m,titular:w.querySelector('#p_t').value.trim(),registro:w.querySelector('#p_r').value.trim(),lote:w.querySelector('#p_l').value.trim(),fecha:f,cantidad:+w.querySelector('#p_c').value||0,costo:+w.querySelector('#p_v').value||0,destino:w.querySelector('#p_d').value,soporte:w.querySelector('#p_s').value.trim()});
     save(); closeSheet(); if(current!=='vencimientos') current='vencimientos'; render(); toast('Producto agregado'); })]});
 }
 
@@ -1805,9 +1823,7 @@ function lectorEmpaqueUI(w){
 function aplicarLectura(w,r,st){
   w.querySelectorAll('.le-sug,.le-ok').forEach(e=>e.remove());
   const F={}; r.fields.forEach(x=>F[x.field]=x);
-  const nombre=[F.nombre,F.concentracion,F.formaFarmaceutica].filter(Boolean);
-  const prod=nombre.length&&F.nombre? {value:nombre.map(x=>x.value).join(' '), doubt:nombre.some(x=>x.doubt||(x.conf!=null&&x.conf<60)), notes:nombre.flatMap(x=>x.notes||[])} : null;
-  const mapa=[['#p_n','Producto',prod],['#p_t','Laboratorio',F.laboratorio],['#p_r','Registro INVIMA',F.registroSanitario],['#p_l','Lote',F.lote],
+  const mapa=[['#p_n','Nombre',F.nombre],['#p_cc','Concentración',F.concentracion],['#p_ff','Forma farmacéutica',F.formaFarmaceutica],['#p_t','Laboratorio',F.laboratorio],['#p_r','Registro INVIMA',F.registroSanitario],['#p_l','Lote',F.lote],
     ['#p_f','Vencimiento',F.vencimiento&&{...F.vencimiento,value:vencISO(F.vencimiento.value),shown:F.vencimiento.value,alt:F.vencimiento.alt&&vencISO(F.vencimiento.alt)}]];
   let n=0; const rev=[];
   for(const [sel,lab,f] of mapa){ if(!f||!f.value) continue; const el=w.querySelector(sel), cur=el.value.trim(); if(cur===f.value) continue;
@@ -2510,27 +2526,27 @@ function abrirRegistro(etapa,estanteId){ const w=node(`<div><p class="muted" sty
   w.querySelector('[data-doc]').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const av=w.querySelector('[data-av]'); const paso=t=>{ av.innerHTML='<div class="note">'+esc(t)+'</div>'; }; paso('Procesando '+f.name+'…');
     try{ const r=await leerDocumento(f,paso); if(!r.filas.length) throw new Error('No se encontraron datos de medicamentos en el documento.'); verificar(r.filas,{etapa,estanteId,metodo:r.metodo,documento:f.name}); }
     catch(err){ av.innerHTML='<div class="note" style="background:var(--danger-soft);color:var(--danger-ink)">'+esc(err.message||'No se pudo leer el documento.')+'</div>'; } }; }
-const CAMPOS=[['producto','Medicamento'],['registro','Registro sanitario'],['lote','Lote'],['vence','Vencimiento'],['cantidad','Cantidad']];
+const CAMPOS=[...MED_CAMPOS.map(([k,l])=>[k,l]),['lote','Lote'],['vence','Vencimiento'],['cantidad','Cantidad']];
 function verificar(filas,ctx){ const est=data.estantes||[]; const w=node(`<div><div class="note" style="margin-top:0">Revisa cada dato. Los marcados <b>por confirmar</b> no se leyeron con certeza: corrígelos o marca «Confirmo». ${ctx.documento?'Origen: '+esc(ctx.documento)+' · '+esc(ctx.metodo)+'.':''}</div>
   <div class="lt-grid2"><div class="field"><label for="lt_resp">Responsable de la verificación</label><input id="lt_resp" maxlength="80" value="${esc(data.config.ultResp||'')}" autocomplete="name"></div>
   <div class="field"><label for="lt_est">Estante o ubicación</label><select id="lt_est"><option value="">Por ubicar</option>${est.map(e=>`<option value="${e.id}" ${e.id===ctx.estanteId?'selected':''}>${esc(e.codigo+(e.nombre?' · '+e.nombre:''))}</option>`).join('')}</select></div></div>
   <div data-filas></div><button class="btn btn-soft btn-sm" data-add>${icon('plus')}Agregar otro lote</button><div data-err aria-live="polite"></div></div>`);
   const cont=w.querySelector('[data-filas]');
-  const pinta=(fi,i)=>{ const d=node(`<fieldset class="lt-fila"><legend>Lote ${i+1}</legend><div class="lt-campos">${CAMPOS.map(([k,l])=>{ const dud=ctx.metodo!=='Ingreso manual'&&fi.c[k]!=='alta'; const id='lt_'+k+'_'+i;
-      return `<div class="field lt-c ${dud?'dudoso':''}" data-k="${k}"><label for="${id}">${l}${dud?' <span class="pill warn">por confirmar</span>':''}</label><input id="${id}" ${k==='vence'?'type="date"':k==='cantidad'?'type="number" min="0" step="1" inputmode="numeric"':'maxlength="120"'} value="${esc(fi.f[k]||'')}">${dud?`<label class="lt-conf"><input type="checkbox" data-conf> Confirmo este dato</label>`:''}</div>`; }).join('')}</div><button class="btn btn-ghost btn-sm" data-del>Quitar este lote</button></fieldset>`);
+  const pinta=(fi,i)=>{ if(fi.f.producto&&!fi.f.nombre){ Object.assign(fi.f,separarMed(fi.f.producto)); ['nombre','concentracion','forma'].forEach(k=>{ if(fi.c.producto&&!fi.c[k]) fi.c[k]=fi.c.producto; }); } const d=node(`<fieldset class="lt-fila"><legend>Lote ${i+1}</legend><div class="lt-campos">${CAMPOS.map(([k,l])=>{ const dud=ctx.metodo!=='Ingreso manual'&&!!fi.f[k]&&fi.c[k]!=='alta'; const id='lt_'+k+'_'+i, ph=(MED_CAMPOS.find(x=>x[0]===k)||[])[2]||'';
+      return `<div class="field lt-c ${dud?'dudoso':''}" data-k="${k}"><label for="${id}">${l}${dud?' <span class="pill warn">por confirmar</span>':''}</label><input id="${id}" ${k==='vence'?'type="date"':k==='cantidad'?'type="number" min="0" step="1" inputmode="numeric"':'maxlength="120" placeholder="'+esc(ph)+'"'} value="${esc(fi.f[k]||'')}">${dud?`<label class="lt-conf"><input type="checkbox" data-conf> Confirmo este dato</label>`:''}</div>`; }).join('')}</div><button class="btn btn-ghost btn-sm" data-del>Quitar este lote</button></fieldset>`);
     d.querySelectorAll('.lt-c input:not([data-conf])').forEach(inp=>inp.addEventListener('input',()=>{ const cb=inp.parentElement.querySelector('[data-conf]'); if(cb) cb.checked=true; }));
     d.querySelector('[data-del]').onclick=()=>{ d.remove(); [...cont.children].forEach((x,j)=>x.querySelector('legend').textContent='Lote '+(j+1)); }; cont.appendChild(d); };
   filas.forEach(pinta); w.querySelector('[data-add]').onclick=()=>pinta({f:{},c:{}},cont.children.length);
   const guardar=mkBtn('Guardar y generar QR','btn-primary',()=>{ const err=w.querySelector('[data-err]'), resp=w.querySelector('#lt_resp').value.trim(), estId=w.querySelector('#lt_est').value; const out=[], fal=[];
     if(!resp) fal.push('Escribe el nombre del responsable de la verificación.');
     [...cont.children].forEach((fs,i)=>{ const v={}; fs.querySelectorAll('.lt-c').forEach(c=>{ v[c.dataset.k]=c.querySelector('input:not([data-conf])').value.trim(); const cb=c.querySelector('[data-conf]'); if(cb&&!cb.checked) fal.push('Lote '+(i+1)+': confirma «'+c.querySelector('label').firstChild.textContent.trim()+'».'); });
-      if(!v.producto||!v.lote||!v.vence) fal.push('Lote '+(i+1)+': faltan medicamento, lote o vencimiento.'); if(v.cantidad===''||!/^\d+$/.test(v.cantidad)) fal.push('Lote '+(i+1)+': la cantidad debe ser un número entero.'); out.push(v); });
+      v.producto=nombreMed(v); if(!v.nombre||!v.lote||!v.vence) fal.push('Lote '+(i+1)+': faltan el nombre del medicamento, el lote o el vencimiento.'); if(v.cantidad===''||!/^\d+$/.test(v.cantidad)) fal.push('Lote '+(i+1)+': la cantidad debe ser un número entero.'); out.push(v); });
     if(!out.length) fal.push('No hay lotes para guardar.');
     if(fal.length){ err.innerHTML='<div class="note" style="background:var(--danger-soft);color:var(--danger-ink)"><b>Antes de guardar:</b><br>'+fal.slice(0,6).map(esc).join('<br>')+'</div>'; err.scrollIntoView({block:'nearest'}); return; }
     data.config.ultResp=resp; const nuevos=[]; let sumados=0, ahora=new Date().toISOString();
     out.forEach(v=>{ const ex=data.lotes.find(l=>l.estado!=='en_vencidos'&&normTxt(l.producto)===normTxt(v.producto)&&normTxt(l.lote)===normTxt(v.lote)&&l.vence===v.vence);
       if(ex){ ex.cantidad=(Number(ex.cantidad)||0)+Number(v.cantidad); data.movLotes.push({id:uid(),loteId:ex.id,tipo:'entrada',cantidad:Number(v.cantidad),responsable:resp,nota:'Sumado al lote existente ('+(ctx.metodo||'')+')',fecha:ahora}); sumados++; return; }
-      const l={id:uid(),codigo:codigoLote(),producto:v.producto,registro:v.registro,lote:v.lote.toUpperCase(),vence:v.vence,cantidad:Number(v.cantidad),estanteId:estId||'',etapa:ctx.etapa||'recepcion',responsable:resp,origen:ctx.metodo||'Ingreso manual',documento:ctx.documento||'',verificado:{por:resp,fecha:ahora},creado:ahora,estado:'activo'};
+      const l={id:uid(),codigo:codigoLote(),producto:v.producto,nombre:v.nombre,concentracion:v.concentracion,forma:v.forma,principio:v.principio,laboratorio:v.laboratorio,registro:v.registro,lote:v.lote.toUpperCase(),vence:v.vence,cantidad:Number(v.cantidad),estanteId:estId||'',etapa:ctx.etapa||'recepcion',responsable:resp,origen:ctx.metodo||'Ingreso manual',documento:ctx.documento||'',verificado:{por:resp,fecha:ahora},creado:ahora,estado:'activo'};
       data.lotes.push(l); data.movLotes.push({id:uid(),loteId:l.id,tipo:'entrada',cantidad:l.cantidad,responsable:resp,nota:ctx.etapa==='inventario'?'Digitalización de inventario':'Recepción',fecha:ahora,hacia:estId||''}); nuevos.push(l); });
     save(); closeSheet(); render(); toast(nuevos.length+' lote(s) registrado(s)'+(sumados?' · '+sumados+' sumado(s) a lotes existentes':'')); if(nuevos.length) verEtiquetas(nuevos,'Lotes registrados'); });
   openSheet({title:'Verificar los datos', body:w, foot:[mkBtn('Cancelar','btn-soft',closeSheet),guardar]}); }
@@ -2640,14 +2656,17 @@ function nombreConocido(n){ const q=normTxt(n).split(' ').filter(x=>x.length>2);
   return pm>=0.6?mejor:''; }
 function feDatos(M){ const b=f=>M.best[f]&&M.best[f].v||'', ok=f=>M.sure(f)?'alta':'baja';
   const leido=[b('nombre'),b('concentracion'),b('formaFarmaceutica')].filter(Boolean).join(' ');
-  return { producto:nombreConocido(leido)||leido, titular:b('laboratorio'), registro:b('registroSanitario'), lote:b('lote'), vence:vencISO(b('vencimiento')), venceTxt:b('vencimiento'),
+  return { producto:nombreConocido(leido)||leido, nombre:b('nombre'), concentracion:b('concentracion'), forma:b('formaFarmaceutica'), titular:b('laboratorio'), laboratorio:b('laboratorio'), registro:b('registroSanitario'), codigo:b('codigoBarras'), lote:b('lote'), vence:vencISO(b('vencimiento')), venceTxt:b('vencimiento'),
     c:{producto:ok('nombre'),registro:ok('registroSanitario'),lote:ok('lote'),vence:ok('vencimiento'),cantidad:'baja'} }; }
 function fePintar(w,M){ const box=w.querySelector('[data-fe]'); if(!box||!box.firstChild) return; const ch=box.querySelector('.fe-chips'), acc=box.querySelector('.fe-acc'), D=M.datos();
   ch.innerHTML=''; D.forEach(d=>{ if(d.ok) ch.appendChild(node(`<span class="fe-chip ok">✓ ${esc(d.label)}: ${esc(d.v)}</span>`)); else { const b=node(`<button type="button" class="fe-chip warn" title="Tocar si coincide con la caja">… ${esc(d.label)}: ${esc(d.v)} <small>(tocar si es correcto)</small></button>`); b.onclick=()=>{ M.forzar(d.f); fePintar(w,M); feRevisar(w,M); }; ch.appendChild(b); } });
   const hay=true, d=feDatos(M);   // el formulario se muestra siempre: se va llenando a medida que el escáner lee la caja
   if(hay&&!acc.childElementCount){ const est=data.estantes||[];
     acc.innerHTML=`<div class="fe-form"><div class="fe-form-t">Guardar lote</div><div class="fe-full muted small" style="margin:-4px 0 2px">Los datos que el escáner lee de la caja aparecen aquí solos. Revísalos, completa lo que falte y guarda.</div>
-      <div class="field fe-full"><label>Medicamento</label><input data-k="producto" maxlength="120"></div>
+      <div class="fe-full fe-sub">Medicamento</div>
+      ${MED_CAMPOS.map(([k,l,ph])=>`<div class="field${k==='nombre'||k==='principio'?' fe-full':''}"><label>${l}</label><input data-k="${k}" maxlength="${k==='principio'||k==='laboratorio'?120:80}" placeholder="${esc(ph)}"></div>`).join('')}
+      <div class="field fe-full"><label>Código de barras</label><input data-k="codigo" maxlength="40" inputmode="numeric" placeholder="Los números bajo las barras"></div>
+      <div class="fe-full fe-sub">Lote y ubicación</div>
       <div class="field"><label>Lote</label><input data-k="lote" maxlength="40"></div><div class="field"><label>Vence</label><input data-k="vence" type="date"></div>
       <div class="field"><label>Cantidad</label><input data-k="cantidad" type="number" min="1" step="1" inputmode="numeric" placeholder="Unidades"></div>
       <div class="field"><label>Responsable</label><input data-k="resp" maxlength="80" autocomplete="name" value="${esc(data.config&&data.config.ultResp||'')}"></div>
@@ -2656,19 +2675,20 @@ function fePintar(w,M){ const box=w.querySelector('[data-fe]'); if(!box||!box.fi
     acc.querySelectorAll('[data-k]').forEach(x=>x.addEventListener('input',()=>x.dataset.edit='1'));
     const val=k=>acc.querySelector(`[data-k="${k}"]`).value.trim(), err=t=>{ acc.querySelector('.fe-err').innerHTML=t?'<div class="note" style="background:var(--danger-soft);color:var(--danger-ink);margin:6px 0 0">'+t+'</div>':''; };
     const btns=acc.querySelector('.fe-btns');
-    btns.appendChild(mkBtn(icon('check')+'Guardar lote','btn-primary',()=>{ const v={producto:val('producto'),lote:val('lote').toUpperCase(),vence:val('vence'),cantidad:val('cantidad'),registro:feDatos(w._feM||M).registro}, resp=val('resp'), estId=val('estante');
-      const f=[]; if(!v.producto) f.push('el medicamento'); if(!v.lote) f.push('el lote'); if(!v.vence) f.push('la fecha de vencimiento'); if(!/^\d+$/.test(v.cantidad)||+v.cantidad<1) f.push('la cantidad (número entero)'); if(!resp) f.push('el responsable');
+    btns.appendChild(mkBtn(icon('check')+'Guardar lote','btn-primary',()=>{ const med={nombre:val('nombre'),concentracion:val('concentracion'),forma:val('forma'),principio:val('principio'),laboratorio:val('laboratorio'),codigoBarras:val('codigo')}, v={producto:nombreMed(med),lote:val('lote').toUpperCase(),vence:val('vence'),cantidad:val('cantidad'),registro:val('registro')}, resp=val('resp'), estId=val('estante');
+      const f=[]; if(!med.nombre) f.push('el nombre del medicamento'); if(!v.lote) f.push('el lote'); if(!v.vence) f.push('la fecha de vencimiento'); if(!/^\d+$/.test(v.cantidad)||+v.cantidad<1) f.push('la cantidad (número entero)'); if(!resp) f.push('el responsable');
       if(f.length){ err('Falta '+f.join(', ')+'.'); return; }
       const ahora=new Date().toISOString(); data.config.ultResp=resp;
       const ex=data.lotes.find(l=>l.estado!=='en_vencidos'&&normTxt(l.producto)===normTxt(v.producto)&&normTxt(l.lote)===normTxt(v.lote)&&l.vence===v.vence);
       _feSeq++; pararCamara(); closeSheet(); if(current!=='lotes') current='lotes';
       if(ex){ ex.cantidad=(Number(ex.cantidad)||0)+Number(v.cantidad); data.movLotes.push({id:uid(),loteId:ex.id,tipo:'entrada',cantidad:Number(v.cantidad),responsable:resp,nota:'Sumado al lote existente (escáner en vivo)',fecha:ahora}); save(); render(); toast('Cantidad sumada al lote '+ex.lote); return; }
-      const l={id:uid(),codigo:codigoLote(),producto:v.producto,registro:v.registro,lote:v.lote,vence:v.vence,cantidad:Number(v.cantidad),estanteId:estId,etapa:'recepcion',responsable:resp,origen:'Escáner en vivo (lector de FARMA-ETIQUETA)',documento:'',verificado:{por:resp,fecha:ahora},creado:ahora,estado:'activo'};
+      const l={id:uid(),codigo:codigoLote(),producto:v.producto,...med,registro:v.registro,lote:v.lote,vence:v.vence,cantidad:Number(v.cantidad),estanteId:estId,etapa:'recepcion',responsable:resp,origen:'Escáner en vivo (lector de FARMA-ETIQUETA)',documento:'',verificado:{por:resp,fecha:ahora},creado:ahora,estado:'activo'};
       data.lotes.push(l); data.movLotes.push({id:uid(),loteId:l.id,tipo:'entrada',cantidad:l.cantidad,responsable:resp,nota:'Recepción',fecha:ahora,hacia:estId}); save(); render(); toast('Lote guardado'); verEtiquetas([l],'Lote guardado: imprime su etiqueta'); }));
-    btns.appendChild(mkBtn('Guardar en Vencimientos','btn-soft',()=>{ const d2=feDatos(w._feM||M), v={producto:val('producto'),lote:val('lote'),fecha:val('vence'),cantidad:+val('cantidad')||0};
-      if(!v.producto||!v.fecha){ err('Falta el medicamento o la fecha de vencimiento.'); return; }
-      _feSeq++; pararCamara(); closeSheet(); data.vencimientos.push({producto:v.producto,titular:d2.titular,registro:d2.registro,lote:v.lote,fecha:v.fecha,cantidad:v.cantidad,costo:0,destino:DESTINOS[0],soporte:''}); save(); current='vencimientos'; render(); toast('Producto guardado en Vencimientos'); })); }
-  if(hay){ [['producto',d.producto],['lote',d.lote],['vence',d.vence]].forEach(([k,x])=>{ const el=acc.querySelector(`[data-k="${k}"]`); if(el&&!el.dataset.edit&&x) el.value=x; }); }
+    btns.appendChild(mkBtn('Guardar en Vencimientos','btn-soft',()=>{ const med={nombre:val('nombre'),concentracion:val('concentracion'),forma:val('forma'),principio:val('principio')}, v={producto:nombreMed(med),lote:val('lote'),fecha:val('vence'),cantidad:+val('cantidad')||0};
+      if(!med.nombre||!v.fecha){ err('Falta el nombre del medicamento o la fecha de vencimiento.'); return; }
+      _feSeq++; pararCamara(); closeSheet(); data.vencimientos.push({producto:v.producto,...med,titular:val('laboratorio'),registro:val('registro'),lote:v.lote,fecha:v.fecha,cantidad:v.cantidad,costo:0,destino:DESTINOS[0],soporte:''}); save(); current='vencimientos'; render(); toast('Producto guardado en Vencimientos'); })); }
+  if(hay){ const pm=d.nombre?{nombre:nombreConocido(d.nombre)||d.nombre}:{}; if(d.nombre&&!d.concentracion&&!d.forma) Object.assign(pm,separarMed(pm.nombre));
+    [['nombre',pm.nombre],['concentracion',d.concentracion||pm.concentracion],['forma',d.forma||pm.forma],['laboratorio',d.laboratorio],['registro',d.registro],['codigo',d.codigo],['lote',d.lote],['vence',d.vence]].forEach(([k,x])=>{ const el=acc.querySelector(`[data-k="${k}"]`); if(el&&!el.dataset.edit&&x) el.value=x; }); }
   acc.hidden=!hay; }
 function feRevisar(w,M){ if(!M.sure('lote')) return false; const n=normLote(M.best.lote.v), l=n&&data.lotes.find(x=>normLote(x.lote)===n); if(!l) return false;
   const caja=w.querySelector('[data-cam]'), est=w.querySelector('[data-est]'); if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){}
@@ -2732,7 +2752,10 @@ async function feInvima(w,M,I){ const box=w.querySelector('.fe-ia'), g=f=>M.best
   if(!R.length){ box.innerHTML='<div class="note">No se encontró «'+esc(reg||nom)+'» en la base del INVIMA (datos.gov.co). Revisa el registro en la caja.</div>'; return; }
   box.innerHTML='<div class="fe-ia-t">Base pública del INVIMA'+(reg?' por registro':' por nombre')+'</div>';
   R.slice(0,3).forEach(r=>{ const vig=/vigente/i.test(r.estado||''), it=node(`<div class="fe-inv${vig?'':' mal'}"><b>${esc(r.producto)}</b><span>${esc(r.titular||'')}</span><span>${esc(r.registro||'')} · <strong>${vig?'✓ Vigente':'⚠ '+esc(r.estado||'Sin estado')}</strong></span><span class="muted">${esc([r.forma,r.principios.join(', ')].filter(Boolean).join(' · '))}</span></div>`);
-    const u=mkBtn('Usar estos datos','btn-soft',()=>{ M.fijar('registroSanitario',r.registro); M.fijar('nombre',r.producto); if(r.titular) M.fijar('laboratorio',r.titular); const inp=w.querySelector('.fe-acc [data-k="producto"]'); if(inp){ inp.value=r.producto; inp.dataset.edit='1'; } fePintar(w,M); toast(vig?'Datos del INVIMA aplicados':'Atención: el registro no está vigente'); });
+    const u=mkBtn('Usar estos datos','btn-soft',()=>{ M.fijar('registroSanitario',r.registro); if(r.titular) M.fijar('laboratorio',r.titular); const pm=separarMed(r.producto);
+      const cmp=(r.componentes||[]).filter(c=>c.cantidad).map(c=>c.cantidad+' '+c.unidad).join(' / '), conc=(/[a-z%]/i.test(pm.concentracion)?pm.concentracion:cmp)||pm.concentracion, put=(k,x)=>{ const el=w.querySelector(`.fe-acc [data-k="${k}"]`); if(el&&x){ el.value=x; el.dataset.edit='1'; } };
+      put('nombre',pm.nombre||r.producto); put('concentracion',conc); put('forma',r.forma?r.forma.charAt(0)+r.forma.slice(1).toLowerCase():pm.forma); put('principio',(r.componentes||[]).map(c=>c.nombre).join(' + ')); put('laboratorio',r.titular); put('registro',r.registro);
+      fePintar(w,M); toast(vig?'Datos del INVIMA aplicados':'Atención: el registro no está vigente'); });
     it.appendChild(u); box.appendChild(it); });
   const q=node('<button type="button" class="fe-rel" style="margin-top:6px">Cambiar o quitar la clave de la IA</button>'); q.onclick=()=>{ I.guardarClave(''); feIAClave(w,I); }; if(I.clave()) box.appendChild(q); }
 async function fotoEmpaqueEscaner(w,f,paso){ w._feFoto=f; const st=feCaja(w); const {leerEmpaque}=await import('./fe/lector.js'); const mod=await import('./fe/vivo.js');

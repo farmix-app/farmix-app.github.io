@@ -71,7 +71,8 @@ export async function buscarInvima({ registro = '', nombre = '' } = {}) {
   const g = new Map();
   for (const x of await r.json()) {
     const k = x.expediente || x.registrosanitario;
-    const e = g.get(k) || { producto: x.producto, titular: x.titular, registro: x.registrosanitario, estado: x.estadoregistro, forma: x.formafarmaceutica, via: x.viaadministracion, atc: x.descripcionatc, principios: new Set() };
+    const e = g.get(k) || { producto: x.producto, titular: x.titular, registro: x.registrosanitario, estado: x.estadoregistro, forma: x.formafarmaceutica, via: x.viaadministracion, atc: x.descripcionatc, principios: new Set(), componentes: [] };
+    if (x.principioactivo && !e.componentes.some(c => c.nombre === x.principioactivo)) e.componentes.push({ nombre: x.principioactivo, cantidad: (x.cantidad || '').replace('.', ','), unidad: x.unidadmedida || '' });
     if (x.principioactivo) e.principios.add(x.principioactivo + (x.cantidad ? ' ' + x.cantidad + ' ' + (x.unidadmedida || '') : '').trimEnd());
     g.set(k, e);
   }
