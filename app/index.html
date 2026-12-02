@@ -2594,18 +2594,23 @@ function fePromedio(w,c){ const x=c.getContext('2d',{willReadFrequently:true}), 
   for(let i=0;i<n;i++) A.a[i]+=p[i*4]; A.k++;
   for(let i=0;i<n;i++){ const v=A.a[i]/A.k; p[i*4]=p[i*4+1]=p[i*4+2]=v; } x.putImageData(d,0,0); return c; }
 // Luz y reflejo del recuadro: con poca luz se enciende la linterna sola (una vez); con reflejo se avisa cómo evitarlo.
-function feLuz(w,c){ const x=c.getContext('2d',{willReadFrequently:true}), p=x.getImageData(0,0,c.width,c.height).data; let m=0,sat=0; const n=p.length/4;
+function feLuz(w,c){ const x=c.getContext('2d',{willReadFrequently:true}), p=x.getImageData(0,0,c.width,c.height).data; let m=0,sat=0; const n=p.length/4; w._feRefl=0;
   for(let i=0;i<p.length;i+=16){ m+=p[i]; if(p[i]>=250) sat++; } m/=n/4; sat/=n/4;
   const tip=w.querySelector('.fe-tip'), track=_cam&&_cam.getVideoTracks()[0], caps=track&&track.getCapabilities?track.getCapabilities():{};
+  w._feRefl=sat;
   if(m<65&&caps.torch&&!w._feTorch){ w._feTorch=1; track.applyConstraints({advanced:[{torch:true}]}).then(()=>{ const l=w.querySelector('[data-luz]'); if(l) l.setAttribute('aria-pressed','true'); }).catch(()=>{}); }
-  if(tip){ const t=sat>0.06?'Hay reflejo de luz sobre el texto: inclina un poco la caja (o el frasco) hasta que el brillo salga del lote.':m<55?'Hay poca luz: acércate a una ventana o usa «Foto con flash».':''; tip.textContent=t; tip.hidden=!t; } }
+  if(tip){ const t=sat>0.03?'Hay reflejo: mueve un poco la caja o el celular; FARMIX junta varias imágenes y quita el brillo.':m<55?'Hay poca luz: acércate a una ventana o usa «Foto con flash».':''; tip.textContent=t; tip.hidden=!t; } }
 // Foto con flash en alta resolución (la cámara de fotos del teléfono, no el video): mucho más detalle para lote y fecha.
 async function feFotoFlash(w){ const v=w.querySelector('video'), track=_cam&&_cam.getVideoTracks()[0]; if(!track) return; const st=w.querySelector('.fe-st'); let blob=null;
   if(st) st.textContent='Tomando foto con flash…';
+  const sin=document.createElement('canvas'); sin.width=v.videoWidth; sin.height=v.videoHeight; sin.getContext('2d').drawImage(v,0,0);   // cuadro sin flash (para quitar el brillo del flash)
   try{ if('ImageCapture' in window){ const ic=new ImageCapture(track), pc=await ic.getPhotoCapabilities().catch(()=>null), fl=pc&&pc.fillLightMode&&pc.fillLightMode.includes('flash');
       blob=await ic.takePhoto(fl?{fillLightMode:'flash'}:{}); } }catch(e){ blob=null; }
   if(!blob){ const caps=track.getCapabilities?track.getCapabilities():{}; if(caps.torch){ try{ await track.applyConstraints({advanced:[{torch:true}]}); }catch(e){} await _dorm(700); }
     const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d').drawImage(v,0,0); blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.95)); c.width=c.height=0; }
+  try{ const S=await import('./fe/sinreflejo.js'), bm=await createImageBitmap(blob), fc=document.createElement('canvas'); fc.width=bm.width; fc.height=bm.height; fc.getContext('2d').drawImage(bm,0,0);
+    const lim=S.flashSinFlash(fc,sin); blob=await new Promise(r=>lim.toBlob(r,'image/jpeg',.95)); fc.width=fc.height=lim.width=lim.height=0; }catch(e){ /* se usa la foto tal cual */ }
+  sin.width=sin.height=0;
   try{ await fotoEmpaqueEscaner(w,new File([blob],'foto-flash.jpg',{type:'image/jpeg'}),()=>{}); }catch(e){ if(st) st.textContent='No se pudo leer la foto: '+((e&&e.message)||e); } }
 function feCuadro(v){ const vw=v.videoWidth, vh=v.videoHeight, k=Math.min(1,1600/Math.max(vw,vh)), c=document.createElement('canvas'); c.width=Math.round(vw*k); c.height=Math.round(vh*k); c.getContext('2d').drawImage(v,0,0,c.width,c.height); return c; }
 function nombreConocido(n){ const q=normTxt(n).split(' ').filter(x=>x.length>2); if(!q.length) return '';
@@ -2665,6 +2670,11 @@ async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent=
       if(performance.now()-(w._feLuzT||0)>2000){ w._feLuzT=performance.now(); try{ const rc=feCropRaw(v,w); if(rc){ feLuz(w,rc); rc.width=rc.height=0; } }catch(e){} }
       const txt=await M.leer(c); c.width=c.height=0; if(seq!==_feSeq) break;
       if(n%3===2&&(!M.sure('lote')||!M.sure('vencimiento'))){ const rc=feCropRaw(v,w); if(rc){ try{ await M.renglones(rc); }catch(e){} rc.width=rc.height=0; } }
+      if((w._feRefl||0)>0.03&&(!M.sure('lote')||!M.sure('vencimiento'))){   // reflejo: se juntan 5 imágenes y se quita el brillo
+        const buf=w._feBuf||(w._feBuf=[]); const rc=feCropRaw(v,w); if(rc) buf.push(rc); while(buf.length>5) { const o=buf.shift(); o.width=o.height=0; }
+        if(buf.length>=4&&performance.now()-(w._feFusT||0)>1500&&buf.every(c=>c.width===buf[0].width&&c.height===buf[0].height)){ w._feFusT=performance.now();
+          st.textContent='Quitando el reflejo (junta varias imágenes)…';
+          try{ const S=await import('./fe/sinreflejo.js'), f=S.fusionar(buf); await M.leer(f); await M.renglones(f); f.width=f.height=0; }catch(e){} } }
       const falta=['lote','vencimiento'].filter(f=>!M.sure(f)).map(f=>f==='lote'?'lote':'vencimiento');
       st.textContent=falta.length?(txt.length>2?'Leyendo la caja… falta: '+falta.join(' y ')+'. Acerca esa parte al recuadro, sin reflejos.':'Si es una caja, acércala (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Elige qué hacer con estos datos.';
       fePintar(w,M); if(feRevisar(w,M)) return; }catch(e){ await _dorm(300); }

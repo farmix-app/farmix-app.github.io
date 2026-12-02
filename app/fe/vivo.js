@@ -24,9 +24,17 @@ export const preparar = prog => initOCR(prog);
 export function motorVivo() {
   const votes = {}, best = {}; let n = 0, barDone = false;
   const sure = f => !!best[f] && (best[f].forced || (!best[f].relief && best[f].n >= need(f) && best[f].n >= 2 * best[f].rival));
-  const vote = (f, v, w = 1) => {
+  const vote = (f, v, w = 1) => {   // (v y w pueden cambiar si la lectura completa a otra)
     if (!v || !NAMES[f]) return;
-    const k = (votes[f] ||= {}); k[v] = (k[v] || 0) + w;
+    const k = (votes[f] ||= {});
+    // lecturas cortadas por un reflejo o el borde («071070» frente a «0710709»): gana la completa y se queda con los votos
+    if (['lote', 'vencimiento', 'fechaFabricacion', 'registroSanitario'].includes(f)) {
+      const nv = v.replace(/[\s.\-\/]/g, '');
+      for (const o of Object.keys(k)) { const no = o.replace(/[\s.\-\/]/g, ''); if (o === v || no.length < 3) continue;
+        if (nv.startsWith(no) && nv.length > no.length) { w += k[o]; delete k[o]; }
+        else if (no.startsWith(nv) && no.length > nv.length) { k[o] += w; w = 0; v = o; break; } }
+    }
+    k[v] = (k[v] || 0) + w;
     const [top, second = ['', 0]] = Object.entries(k).sort((a, b) => b[1] - a[1]);
     best[f] = { v: top[0], n: top[1], rival: second[1], forced: best[f]?.forced && best[f].v === top[0] };
   };
