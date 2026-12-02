@@ -1246,7 +1246,11 @@ function buildNav(){
   document.getElementById('userInitial').textContent=(users[user]&&users[user].nombre||user||'?').trim().charAt(0).toUpperCase();
   document.getElementById('userName').textContent=(users[user]&&users[user].nombre)||user;
 }
-function render(){
+/* Lector de cajas listo al instante: se prepara en segundo plano apenas abre FARMIX (una vez por sesión),
+   para que el «Escáner en vivo» empiece a leer sin esperar. No se hace con «ahorro de datos» ni en 2G. */
+function fePrecalentar(){ if(window._fePre) return; const c=navigator.connection; if(c&&(c.saveData||/2g/.test(c.effectiveType||''))) return; window._fePre=1;
+  setTimeout(()=>{ const ir=()=>import('./fe/vivo.js').then(m=>m.preparar()).catch(()=>{ window._fePre=0; }); window.requestIdleCallback?requestIdleCallback(ir,{timeout:3000}):ir(); },1500); }
+function render(){ try{ if(typeof data!=='undefined'&&data) fePrecalentar(); }catch(e){}
   const auth=document.getElementById('auth'), app=document.querySelector('.app'), tab=document.getElementById('tabBar');
   if(!user){ document.body.dataset.sec='inicio'; app.hidden=true; tab.hidden=true; auth.hidden=false; renderAuth(); return; }
   auth.hidden=true; app.hidden=false; tab.hidden=false;
@@ -2620,7 +2624,7 @@ function abrirEscaner(modo){ modo=modo==='vivo'?'vivo':'qr'; const QR=modo==='qr
       if(caps&&caps.torch){ luz.hidden=false; luz.onclick=async()=>{ const on=luz.getAttribute('aria-pressed')!=='true'; try{ await track.applyConstraints({advanced:[{torch:on}]}); luz.setAttribute('aria-pressed',String(on)); }catch(e){} }; }
       if(QR){ const dec=await obtenerDecodificador(); if(est) est.textContent='Buscando el código QR…'; let ultimo='';
         const loop=async()=>{ if(!_cam) return; try{ const t=await dec(v); if(t){ if(codigoDesdeTexto(t)&&hallado(t)) return; if(t!==ultimo){ ultimo=t; hallado(t); } } }catch(e){} setTimeout(loop,220); }; loop(); }
-      else textoVivo(w,v); }
+      else { if(est) est.textContent='Leyendo la caja: apunta al lote y al vencimiento'; textoVivo(w,v); } }
     catch(err){ b.disabled=false; if(est) est.textContent='Cámara no disponible'; if(!QR){ feCaja(w); fePintar(w,{datos:()=>[],sure:()=>false,best:{},forzar(){}}); } const n=err&&err.name;
       nota(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError'?'El permiso de la cámara está bloqueado. Actívalo en la configuración del navegador para este sitio, o usa una foto.':n==='NotFoundError'||n==='OverconstrainedError'?'No se encontró una cámara en este dispositivo. Usa una foto.':'No se pudo abrir la cámara. Revisa que el navegador tenga permiso de cámara para este sitio y que otra aplicación no la esté usando; mientras tanto, usa una foto.',true); } };
   if(!QR) setTimeout(()=>{ import('./fe/vivo.js').then(m=>m.preparar()).catch(()=>{}); },300);   // precarga: la lectura empieza al instante
@@ -2707,19 +2711,20 @@ function fePintar(w,M){ const box=w.querySelector('[data-fe]'); if(!box||!box.fi
 function feRevisar(w,M){ if(!M.sure('lote')) return false; const n=normLote(M.best.lote.v), l=n&&data.lotes.find(x=>normLote(x.lote)===n); if(!l) return false;
   const caja=w.querySelector('[data-cam]'), est=w.querySelector('[data-est]'); if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){}
   if(caja){ caja.classList.add('ok'); if(est) est.textContent='Lote encontrado por su número: '+l.producto; } _feSeq++; setTimeout(()=>{ pararCamara(); closeSheet(); verLote(l.id); toast('Lote '+l.lote+' encontrado'); },450); return true; }
-function feCaja(w){ const box=w.querySelector('[data-fe]'); if(!box.firstChild){ box.innerHTML='<div class="fe-vivo"><div class="fe-st"></div><div class="fe-chips"></div><div class="fe-bts"><button type="button" class="fe-rel fe-flash" data-flash>📸 Foto con flash (alta calidad)</button><button type="button" class="fe-rel" data-rel>Lote o fecha en relieve: leer relieve</button><button type="button" class="fe-rel fe-iab" data-ia>🌐 Buscar con IA e internet</button></div><div class="fe-tip" hidden></div><div class="fe-ia" hidden></div><div class="fe-acc" hidden></div></div>'; const ib=box.querySelector('[data-ia]'); if(ib) ib.onclick=()=>feIA(w); } return box.querySelector('.fe-st'); }
+function feCaja(w){ const box=w.querySelector('[data-fe]'); if(!box.firstChild){ box.innerHTML='<div class="fe-vivo"><div class="fe-st"></div><div class="fe-chips"></div><div class="fe-tip" hidden></div><div class="fe-acc" hidden></div></div>'; } return box.querySelector('.fe-st'); }
 async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent='Preparando la lectura del lote y el vencimiento de la caja…';
   const M0={datos:()=>[],sure:()=>false,best:{},forzar(){}}; fePintar(w,M0);
   let M; try{ const mod=await import('./fe/vivo.js'); await mod.preparar((t,f)=>{ if(seq===_feSeq) st.textContent='Preparando la lectura de texto: '+t+(f!=null&&f>0&&f<1?' '+Math.round(f*100)+' %':''); }); M=mod.motorVivo(); w._feM=M; try{ if(await mod.motorNativo()){ w._feNat=true; st.textContent='Lector del celular (Google ML Kit) listo: apunta al lote y al vencimiento.'; } }catch(e){} }
   catch(e){ st.textContent='La lectura del lote y el vencimiento no está disponible ahora (necesita conexión la primera vez). El QR sigue funcionando.'; return; }
   let n=0, t0=performance.now(), tRel=0, relPend=false, ema=0;
-  const relieve=async()=>{ const rc=feCropRaw(v,w); if(!rc) return; tRel=performance.now(); st.textContent='Buscando lote y vencimiento EN RELIEVE (sin tinta)…';
-    try{ const k=await M.relieve(rc,()=>{}); st.textContent=k?'Se leyó texto en relieve: tócalo abajo si coincide con la caja.':'No se encontró texto en relieve. Inclina un poco la caja para que la luz marque el relieve.'; fePintar(w,M); }catch(e){} finally{ rc.width=rc.height=0; } };
-  const rb=w.querySelector('[data-rel]'); if(rb) rb.onclick=()=>{ relPend=true; rb.disabled=true; setTimeout(()=>rb.disabled=false,4000); };
-  const fb=w.querySelector('[data-flash]'); if(fb) fb.onclick=async()=>{ fb.disabled=true; try{ await feFotoFlash(w); } finally{ fb.disabled=false; } };
+  const relieve=async()=>{ const rc=feCropRaw(v,w); if(!rc) return; tRel=performance.now(); st.textContent='Buscando también el lote y la fecha en relieve (sin tinta)…';
+    try{ const k=await M.relieve(rc,()=>{}); if(k) st.textContent='Se leyó texto en relieve: tócalo abajo si coincide con la caja.'; fePintar(w,M); }catch(e){} finally{ rc.width=rc.height=0; } };
   while(_cam&&seq===_feSeq){ if(document.hidden||v.readyState<2){ await _dorm(250); continue; }
     const falta2=!M.sure('lote')||!M.sure('vencimiento'), ahora=performance.now();
-    if(relPend){ relPend=false; await relieve(); if(seq!==_feSeq) break; }   // el relieve es pesado: solo cuando el usuario lo pide
+    // Lote en relieve (sin tinta): se busca solo. Con el lector de Google ML Kit (app Android) es rápido y se intenta seguido;
+    // en el navegador es pesado, así que se intenta de vez en cuando para no frenar la lectura de lo impreso.
+    const nat=!!w._feNat, cada=nat?6000:(ema>900?45000:25000);
+    if(relPend||(falta2&&ahora-t0>(nat?3000:8000)&&ahora-tRel>cada)){ relPend=false; await relieve(); if(seq!==_feSeq) break; }
     try{ if(n%2===0){ const fc=feCuadro(v); try{ await M.codigos(fc); }finally{ fc.width=fc.height=0; } }
       const c=feCrop(v,w); if(!c){ await _dorm(200); continue; } fePromedio(w,c);
       if(performance.now()-(w._feLuzT||0)>2000){ w._feLuzT=performance.now(); try{ const rc=feCropRaw(v,w); if(rc){ feLuz(w,rc); rc.width=rc.height=0; } }catch(e){} }
@@ -2731,7 +2736,7 @@ async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent=
           st.textContent='Quitando el reflejo (junta varias imágenes)…';
           try{ const S=await import('./fe/sinreflejo.js'), f=S.fusionar(buf); await M.leer(f); await M.renglones(f); f.width=f.height=0; }catch(e){} } }
       const falta=['lote','vencimiento'].filter(f=>!M.sure(f)).map(f=>f==='lote'?'lote':'vencimiento');
-      st.textContent=falta.length?(txt.length>2?'Leyendo la caja… falta: '+falta.join(' y ')+'. Acerca esa parte al recuadro, sin reflejos.'+(performance.now()-t0>12000?' Si está en relieve (sin tinta), toca «Leer relieve».':''):'Si es una caja, acércala (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Elige qué hacer con estos datos.';
+      st.textContent=falta.length?(txt.length>2?'Leyendo la caja… falta: '+falta.join(' y ')+'. Acerca esa parte al recuadro, sin reflejos.':'Si es una caja, acércala (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Elige qué hacer con estos datos.';
       fePintar(w,M); if(feRevisar(w,M)) return; }catch(e){ await _dorm(300); }
     n++; } }
 /* ---------- Apoyo por internet: IA gratis (Gemini) e INVIMA (datos.gov.co) ---------- */
@@ -2794,8 +2799,6 @@ function ilustracionVacia(){ return `<svg class="lt-ilus" viewBox="0 0 200 120" 
 function vLotes(v){ migrar(); const L=data.lotes, E=data.estantes, A=alertasLotes(), u=umbralLotes(), act=L.filter(l=>['vigente','proximo','vencido','sinfecha'].includes(estadoLote(l)));
   const und=act.reduce((t,l)=>t+(Number(l.cantidad)||0),0), dig=E.filter(e=>e.completado).length, pc=E.length?Math.round(dig/E.length*100):0, ult=L.slice().sort((a,b)=>(b.creado||'').localeCompare(a.creado||''))[0];
   const hero=node(`<section class="lt-hero" aria-labelledby="lt-hero-t"><div><h2 id="lt-hero-t">Trazabilidad por lote</h2><p>Cada lote con su código QR único: escanéalo para ver su ficha, moverlo de estante o registrar una salida.</p><div class="acciones"></div></div><div class="lt-hero-qr" aria-hidden="true">${qrSVG(ult?payloadQR(ult):'FARMIX · Lotes y QR',3)}</div></section>`);
-  if(!window._fePre&&!(navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||'')))){ window._fePre=1;   // el lector de la caja se prepara en segundo plano: al abrir el escáner ya está listo
-    setTimeout(()=>{ const ir=()=>import('./fe/vivo.js').then(m=>m.preparar()).catch(()=>{}); window.requestIdleCallback?requestIdleCallback(ir,{timeout:4000}):ir(); },2500); }
   const ac=hero.querySelector('.acciones'), bh=(t,ic,cls,fn)=>{ const b=node(`<button type="button" class="btn-hero ${cls}">${icon(ic)}${t}</button>`); b.onclick=fn; ac.appendChild(b); };
   bh('Escanear QR','qr','',()=>abrirEscaner('qr')); bh('Escáner en vivo','scan','alt',()=>abrirEscaner('vivo')); bh('Registrar recepción','plus','alt',()=>abrirRegistro('recepcion')); bh('Digitalizar estante','qr','alt',()=>{ lotSeg='estantes'; render(); });
   v.appendChild(hero);

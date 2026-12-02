@@ -24,8 +24,8 @@ export const preparar = async prog => { if (await nativeOcrEngine()) return; ret
 export const motorNativo = nativeOcrEngine;
 
 export function motorVivo() {
-  const votes = {}, best = {}; let n = 0, barDone = false;
-  const sure = f => !!best[f] && (best[f].forced || (!best[f].relief && best[f].n >= need(f) && best[f].n >= 2 * best[f].rival));
+  const votes = {}, best = {}, vistos = {}; let n = 0, barDone = false, lectura = 0;   // vistos: en cuántas imágenes distintas apareció cada valor
+  const sure = f => !!best[f] && (best[f].forced || (!best[f].relief && best[f].n >= need(f) && best[f].n >= 2 * best[f].rival && (best[f].n >= 9 || (vistos[f]?.[best[f].v]?.size || 0) >= 2)));
   const vote = (f, v, w = 1) => {   // (v y w pueden cambiar si la lectura completa a otra)
     if (!v || !NAMES[f]) return;
     const k = (votes[f] ||= {});
@@ -37,6 +37,8 @@ export function motorVivo() {
         else if (no.startsWith(nv) && no.length > nv.length) { k[o] += w; w = 0; v = o; break; } }
     }
     k[v] = (k[v] || 0) + w;
+    const vs = (vistos[f] ||= {}); (vs[v] ||= new Set()).add(lectura);
+    for (const o of Object.keys(vs)) if (o !== v && !(o in k)) { for (const x of vs[o]) vs[v].add(x); delete vs[o]; }   // la lectura completa hereda las imágenes de la cortada
     const [top, second = ['', 0]] = Object.entries(k).sort((a, b) => b[1] - a[1]);
     // una sugerencia de la IA no se pierde por lecturas sueltas: solo la reemplaza una lectura ya confirmada
     if (best[f]?.ia && top[0] !== best[f].v && top[1] < need(f)) return;
@@ -45,6 +47,7 @@ export function motorVivo() {
   return {
     // Una imagen del recuadro: texto (alterna bloque y texto disperso), casillas L/F/V cada 3 imágenes.
     async leer(c) {
+      lectura++;
       const r = await recognize(c, () => {}, n++ % 2 ? '11' : '6');
       fixLotLines(c, r.lines);
       for (const f of extractFields(r.lines).fields) if (!f.doubt && (f.conf == null || f.conf >= 55)) vote(f.field, f.value, f.conf >= 85 ? 2 : 1);
@@ -78,6 +81,7 @@ export function motorVivo() {
     },
     // Renglón por renglón (impresión por puntos, curvas, letra pequeña): se interpretan y se votan como lecturas normales.
     async renglones(c) {
+      lectura++;
       const inf = inferir(await leerRenglones(c, { max: 4 }));
       for (const [f, v] of Object.entries(inf)) if (v && !v.deducido) vote(f, v.value, 1);
       return inf;
