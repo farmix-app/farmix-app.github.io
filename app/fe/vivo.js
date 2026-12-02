@@ -28,6 +28,8 @@ export function motorVivo() {
   const sure = f => !!best[f] && (best[f].forced || (!best[f].relief && best[f].n >= need(f) && best[f].n >= 2 * best[f].rival));
   const vote = (f, v, w = 1) => {   // (v y w pueden cambiar si la lectura completa a otra)
     if (!v || !NAMES[f]) return;
+    // leyendas del empaque que no son el nombre del medicamento
+    if (f === 'nombre' && /VENTA|RECETA|M[EÉ]DICA|MANT[EÉ]NGASE|ALCANCE|NI[NÑ]OS|COMPOSICI|ALMACEN|TEMPERATURA|EMPAQUE|INDICACI|CONTRAINDIC|ADVERTENC|PRECAUC|DOSIFICACI|V[IÍ]A DE|ELABORADO|DISTRIBUIDO|FABRICADO|IMPORTADO|REGISTRO|INVIMA|LOTE|VENCE|EXCIPIENTE|CADA |USO |LEA |CONSULTE/i.test(v)) return;
     const k = (votes[f] ||= {});
     // lecturas cortadas por un reflejo o el borde («071070» frente a «0710709»): gana la completa y se queda con los votos
     if (['lote', 'vencimiento', 'fechaFabricacion', 'registroSanitario'].includes(f)) {

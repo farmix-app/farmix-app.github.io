@@ -2683,7 +2683,7 @@ function feDatos(M){ const b=f=>M.best[f]&&M.best[f].v||'', ok=f=>M.sure(f)?'alt
   return { producto:nombreConocido(leido)||leido, nombre:b('nombre'), concentracion:b('concentracion'), forma:b('formaFarmaceutica'), titular:b('laboratorio'), laboratorio:b('laboratorio'), registro:b('registroSanitario'), codigo:b('codigoBarras'), lote:b('lote'), vence:vencISO(b('vencimiento')), venceTxt:b('vencimiento'),
     c:{producto:ok('nombre'),registro:ok('registroSanitario'),lote:ok('lote'),vence:ok('vencimiento'),cantidad:'baja'} }; }
 function fePintar(w,M){ const box=w.querySelector('[data-fe]'); if(!box||!box.firstChild) return; const ch=box.querySelector('.fe-chips'), acc=box.querySelector('.fe-acc'), D=M.datos();
-  ch.innerHTML=''; D.forEach(d=>{ if(d.ok) ch.appendChild(node(`<span class="fe-chip ok">✓ ${esc(d.label)}: ${esc(d.v)}</span>`)); else { const b=node(`<button type="button" class="fe-chip warn" title="Tocar si coincide con la caja">… ${esc(d.label)}: ${esc(d.v)} <small>(tocar si es correcto)</small></button>`); b.onclick=()=>{ M.forzar(d.f); fePintar(w,M); feRevisar(w,M); }; ch.appendChild(b); } });
+  ch.innerHTML=''; if(w._inv){ const vig=/vigente/i.test(w._inv.estado||''); ch.appendChild(node(`<span class="fe-chip ${vig?'ok':'warn'}">${vig?'✓ Registro INVIMA vigente (datos.gov.co)':'⚠ Registro INVIMA '+esc(w._inv.estado||'sin estado')}</span>`)); } D.forEach(d=>{ if(d.ok) ch.appendChild(node(`<span class="fe-chip ok">✓ ${esc(d.label)}: ${esc(d.v)}</span>`)); else { const b=node(`<button type="button" class="fe-chip warn" title="Tocar si coincide con la caja">… ${esc(d.label)}: ${esc(d.v)} <small>(tocar si es correcto)</small></button>`); b.onclick=()=>{ M.forzar(d.f); fePintar(w,M); feRevisar(w,M); }; ch.appendChild(b); } });
   const hay=true, d=feDatos(M);   // el formulario se muestra siempre: se va llenando a medida que el escáner lee la caja
   if(hay&&!acc.childElementCount){ const est=data.estantes||[];
     acc.innerHTML=`<div class="fe-form"><div class="fe-form-t">Guardar lote</div><div class="fe-full muted small" style="margin:-4px 0 2px">Los datos que el escáner lee de la caja aparecen aquí solos. Revísalos, completa lo que falte y guarda.</div>
@@ -2711,6 +2711,7 @@ function fePintar(w,M){ const box=w.querySelector('[data-fe]'); if(!box||!box.fi
     btns.appendChild(mkBtn('Guardar en Vencimientos','btn-soft',()=>{ const med={nombre:val('nombre'),concentracion:val('concentracion'),forma:val('forma'),principio:val('principio')}, v={producto:nombreMed(med),lote:val('lote'),fecha:val('vence'),cantidad:+val('cantidad')||0};
       if(!med.nombre||!v.fecha){ err('Falta el nombre del medicamento o la fecha de vencimiento.'); return; }
       _feSeq++; pararCamara(); closeSheet(); data.vencimientos.push({producto:v.producto,...med,titular:val('laboratorio'),registro:val('registro'),lote:v.lote,fecha:v.fecha,cantidad:v.cantidad,costo:0,destino:DESTINOS[0],soporte:''}); save(); current='vencimientos'; render(); toast('Producto guardado en Vencimientos'); })); }
+  if(hay&&w._inv){ const pa=acc.querySelector('[data-k="principio"]'); if(pa&&!pa.dataset.edit&&!pa.value) pa.value=(w._inv.componentes||[]).map(c=>c.nombre).join(' + '); }
   if(hay){ const pm=d.nombre?{nombre:nombreConocido(d.nombre)||d.nombre}:{}; if(d.nombre&&!d.concentracion&&!d.forma) Object.assign(pm,separarMed(pm.nombre));
     [['nombre',pm.nombre],['concentracion',d.concentracion||pm.concentracion],['forma',d.forma||pm.forma],['laboratorio',d.laboratorio],['registro',d.registro],['codigo',d.codigo],['lote',d.lote],['vence',d.vence]].forEach(([k,x])=>{ const el=acc.querySelector(`[data-k="${k}"]`); if(el&&!el.dataset.edit&&x) el.value=x; }); }
   acc.hidden=!hay; }
@@ -2730,9 +2731,9 @@ async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent=
     try{ const barP=M.sure('codigoBarras')?null:(async()=>{ const fc=feCuadro(v); try{ await M.codigos(fc); }finally{ fc.width=fc.height=0; } })().catch(()=>{});
       const txt=await M.leer(c); if(barP) await barP; if(seq!==_feSeq) break;
       const falta=['lote','vencimiento'].filter(f=>!M.sure(f));
-      st.textContent=falta.length?(txt.length>2?'Leyendo… falta: '+falta.join(' y ')+'. Acerca esa parte al recuadro, sin reflejos.':'Acerca la caja (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Revisa y guarda.';
-      fePintar(w,M); if(feRevisar(w,M)) return;
-      if(!falta.length){ if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){} const e2=w.querySelector('[data-est]'); if(e2) e2.textContent='✓ Lote y vencimiento leídos'; break; } }
+      st.textContent=falta.length?(txt.length>2?'Leyendo… falta: '+falta.join(' y ')+'. Suelen ir en una solapa o un costado de la caja: acerca esa parte al recuadro.':'Acerca la caja (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Revisa y guarda.';
+      fePintar(w,M); feInvimaAuto(w,M); if(feRevisar(w,M)) return;
+      if(!falta.length&&(M.sure('registroSanitario')||performance.now()-(w._feOk||(w._feOk=performance.now()))>6000)){ if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){} const e2=w.querySelector('[data-est]'); if(e2) e2.textContent='✓ Lote y vencimiento leídos'; break; } }
     catch(e){ await _dorm(300); } finally{ c.width=c.height=0; }
     n++; } }
 /* ---------- Apoyo por internet: IA gratis (Gemini) e INVIMA (datos.gov.co) ---------- */
@@ -2773,8 +2774,16 @@ async function feInvima(w,M,I){ const box=w.querySelector('.fe-ia'), g=f=>M.best
       fePintar(w,M); toast(vig?'Datos del INVIMA aplicados':'Atención: el registro no está vigente'); });
     it.appendChild(u); box.appendChild(it); });
   const q=node('<button type="button" class="fe-rel" style="margin-top:6px">Cambiar o quitar la clave de la IA</button>'); q.onclick=()=>{ I.guardarClave(''); feIAClave(w,I); }; if(I.clave()) box.appendChild(q); }
+/* Registro INVIMA leído de la caja → se consulta solo en la base pública del INVIMA (datos.gov.co, sin clave) y se completan
+   nombre, laboratorio, forma, concentración y principio activo, y se avisa si el registro no está vigente. */
+async function feInvimaAuto(w,M){ const r=M.best.registroSanitario&&M.best.registroSanitario.v; if(!r||w._invVisto===r||!/\d{4}\s*M\s*-?\s*\d{4,}/i.test(r)||!navigator.onLine) return; w._invVisto=r;
+  try{ const I=await import('./fe/internet.js'), R=await I.buscarInvima({registro:r}); if(!R.length) return; const x=R[0]; w._inv=x;
+    const pm=separarMed(x.producto), cmp=(x.componentes||[]).filter(c=>c.cantidad).map(c=>c.cantidad+' '+c.unidad).join(' / '), conc=(/[a-z%]/i.test(pm.concentracion)?pm.concentracion:cmp)||pm.concentracion;
+    M.fijar('registroSanitario',x.registro); M.fijar('nombre',pm.nombre||x.producto); if(x.titular) M.fijar('laboratorio',x.titular.replace(/\.{2,}/g,'.')); if(conc) M.fijar('concentracion',conc);
+    if(x.forma) M.fijar('formaFarmaceutica',x.forma.charAt(0)+x.forma.slice(1).toLowerCase());
+    fePintar(w,M); }catch(e){ w._invVisto=''; } }
 async function fotoEmpaqueEscaner(w,f,paso){ w._feFoto=f; const st=feCaja(w); const {leerEmpaque}=await import('./fe/lector.js'); const mod=await import('./fe/vivo.js');
-  const r=await leerEmpaque(f,(t,fr)=>{ st.textContent=t+(fr!=null&&fr>0&&fr<1?' '+Math.round(fr*100)+' %':''); }); const M=w._feM||mod.motorVivo(); w._feM=M; M.desdeFoto(r.fields);
+  const r=await leerEmpaque(f,(t,fr)=>{ st.textContent=t+(fr!=null&&fr>0&&fr<1?' '+Math.round(fr*100)+' %':''); }); const M=w._feM||mod.motorVivo(); w._feM=M; M.desdeFoto(r.fields); feInvimaAuto(w,M);
   st.textContent=r.fields.length?'Datos leídos de la foto de la caja ('+r.secs+' s). Toca los que estén por confirmar si coinciden con la caja.':'No se encontraron datos en la foto. Intenta más cerca y sin reflejos.'; fePintar(w,M); feRevisar(w,M); }
 /* ---------- Estantes (etapa 2) ---------- */
 function editarEstante(e){ const nuevo=!e; e=e||{codigo:'E-'+String((data.estantes||[]).length+1).padStart(2,'0'),nombre:''}; const w=node(`<div><div class="field"><label for="es_c">Código del estante</label><input id="es_c" maxlength="20" value="${esc(e.codigo)}"></div><div class="field"><label for="es_n">Nombre o contenido</label><input id="es_n" maxlength="60" value="${esc(e.nombre)}" placeholder="Ej.: Analgésicos, cadena de frío"></div><div data-err aria-live="polite"></div></div>`);
