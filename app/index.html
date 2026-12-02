@@ -588,6 +588,10 @@ body[data-sec="personal"]{--accent:#0891B2;--accent-2:#0E7490}
 .le-st{font-size:13px;line-height:1.45;padding:8px 10px;border-radius:10px;background:rgba(2,132,199,.08)}.le-st.ok{background:rgba(11,122,102,.10)}.le-st.bad{background:rgba(234,88,12,.10)}
 .le-st details{margin-top:6px}.le-st pre{white-space:pre-wrap;max-height:180px;overflow:auto;font-size:11.5px;background:rgba(0,0,0,.04);padding:6px;border-radius:8px}
 .le-ok{display:block;color:#0B7A66;font-size:12px;margin-top:3px}.le-sug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;padding:6px 8px;border-radius:8px;background:rgba(234,88,12,.08)}.le-sug small{width:100%}
+.fe-vivo{margin:2px 0 10px;padding:10px;border-radius:12px;background:rgba(11,122,102,.06)}.fe-st{font-size:13px;line-height:1.4;color:var(--muted,#5b6b65)}
+.fe-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fe-chip{font:inherit;font-size:12.5px;border-radius:999px;padding:4px 10px;border:1px solid transparent}
+.fe-chip.ok{background:rgba(11,122,102,.14);color:#075e4f}.fe-chip.warn{background:rgba(234,88,12,.10);color:#9a3412;border-color:rgba(234,88,12,.35);cursor:pointer}.fe-chip small{opacity:.8}
+.fe-acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fe-acc[hidden]{display:none}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Crect%20width=%2764%27%20height=%2764%27%20rx=%2715%27%20fill=%27%230A8F77%27/%3E%3Crect%20x=%2719%27%20y=%2713%27%20width=%279%27%20height=%2738%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3Crect%20x=%2719%27%20y=%2713%27%20width=%2728%27%20height=%279%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3Crect%20x=%2719%27%20y=%2729%27%20width=%2721%27%20height=%278%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACNElEQVR4nOyXPWhTURTH/+f2SZLqIAi1g8VS/FjqJugiCO3QRRcXdVEEoaiD1lKLdnBQiZG2Dl2UDCqiq+BSwUVwUPpA0Tp0KAjFoJjSD15fXpu8np77aEuapMlL+pJQ6G+6796TnB/v3Xs5x0AO4eH+y4TlLmJqZ+AoEQxsAWZkCJiQ//rJ4FGnJ/Yye53WR096myINDXFJeAZVRCTepULqCq5FZ9YFwoN9HYrwBkRNqAHMPMWKLjo3H39WnoXC1Vol9/IRtRDzDW8cGbpzXl77W9QB2R8X5A1wN+oGd+sd3loq7NDefYidPotGY5f3nLDmMTmbLPobO5PGq/ExTDt2sbBWQ7ZhM0ow0nkOpw60oVy08MMvHzcPkNwGgUKoEzr3li6ZIPAlkLDmUC56D4z9nSoZ50tgcnY6b273034Ewfb4BHUXiKye/2zunezMmzPlm3/4PYHABY43t+TN3S0g8M+20Pb8AQIX8Mv+xj0oF18CS67rJwwL6SWUiy+BH/8T6Dh4eMPcowJXrOnj3FckkJJLJZeid3zQAtVkR2B7CFg5x6uS47apgDQMX6U2P1Es6PUvE0oq17WSrJLjVgidWwt8LyWg67ph8xOCRudWijku3Yq/qy7Q5Oy6y/RM2T0xk0Fx1BqmkfTt6DevM3LczIB0CUnUCGlI/qRCkQE99gTQO5i0w+qIbhxRZST5+xQttuP6fUs/U25AeKjvkpTLXbJwLND2nHicoUadW9EX2esrAAAA//8OYz6EAAAABklEQVQDAMoVurqA4Rg3AAAAAElFTkSuQmCC">
@@ -1687,7 +1691,8 @@ function fichaProducto(x,e,d){
   const w=node(`<div><dl class="ficha-prod">${filas.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>${data.demo?'<p class="muted small">Datos simulados. Laboratorios y registros deben confirmarse en la consulta oficial del INVIMA.</p>':''}</div>`);
   openSheet({title:'Ficha del producto', body:w, foot:[mkBtn('Cerrar','btn-primary',()=>closeSheet())]});
 }
-function nuevoProducto(){
+function nuevoProducto(pre){
+  pre=pre&&!(pre instanceof Event)&&typeof pre==='object'?pre:{};
   const w=node(`<div class="form">
     <div class="field full"><label>Producto</label><input id="p_n" placeholder="Ej: Amoxicilina 500 mg cápsulas"></div>
     <div class="field"><label>Laboratorio o titular</label><input id="p_t" maxlength="120" placeholder="Ej: Tecnoquímicas"></div>
@@ -1699,6 +1704,8 @@ function nuevoProducto(){
     <div class="field full"><label>Destino</label><select id="p_d">${DESTINOS.map(o=>`<option>${o}</option>`).join('')}</select></div>
     <div class="field full"><label>Soporte (acta o nota crédito), si aplica</label><input id="p_s"></div></div>`);
   w.prepend(lectorEmpaqueUI(w));
+  [['#p_n','producto'],['#p_t','titular'],['#p_r','registro'],['#p_l','lote'],['#p_f','fecha']].forEach(([q,k])=>{ if(pre[k]) w.querySelector(q).value=pre[k]; });
+  if(Object.values(pre).some(Boolean)) w.querySelector('.le-st').hidden=false, w.querySelector('.le-st').textContent='Datos del escáner en vivo. Compáralos con la caja antes de guardar.';
   openSheet({title:'Agregar producto', body:w, foot:[mkBtn('Guardar producto','btn-primary',()=>{
     const f=w.querySelector('#p_f').value, n=w.querySelector('#p_n').value.trim();
     if(!n||!f){ toast('Escribe el producto y la fecha de vencimiento'); return; }
@@ -2491,28 +2498,66 @@ async function obtenerDecodificador(){ // Detector nativo (Android/Chrome) o jsQ
   await cargarLib('jsqr'); const c=document.createElement('canvas'), x=c.getContext('2d',{willReadFrequently:true});
   return async src=>{ const w=src.videoWidth||src.width, h=src.videoHeight||src.height; if(!w||!h) return ''; const k=Math.min(1,960/Math.max(w,h)); c.width=Math.round(w*k); c.height=Math.round(h*k); x.drawImage(src,0,0,c.width,c.height); const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'attemptBoth'}); return r?r.data:''; }; }
 async function decodificarImagen(file){ const dec=await obtenerDecodificador(); const bmp=await createImageBitmap(file); return dec(bmp); }
-let _cam=null; function pararCamara(){ if(_cam){ _cam.getTracks().forEach(t=>t.stop()); _cam=null; } }
+let _cam=null; function pararCamara(){ _feSeq++; if(_cam){ _cam.getTracks().forEach(t=>t.stop()); _cam=null; } }
 function abrirEscaner(){ const camOK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&window.isSecureContext;
-  const w=node(`<div class="sc">${camOK?`<div class="sc-cam" data-cam><video playsinline muted aria-label="Vista de la cámara"></video><div class="sc-marco" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="sc-linea"></span></div><div class="sc-estado" data-est aria-live="polite">Apunta al código QR de la etiqueta del lote</div><button type="button" class="sc-luz" data-luz hidden aria-pressed="false"> Linterna</button></div>
+  const w=node(`<div class="sc">${camOK?`<div class="sc-cam" data-cam><video playsinline muted aria-label="Vista de la cámara"></video><div class="sc-marco" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="sc-linea"></span></div><div class="sc-estado" data-est aria-live="polite">Apunta al código QR de la etiqueta o al lote y vencimiento de la caja</div><button type="button" class="sc-luz" data-luz hidden aria-pressed="false"> Linterna</button></div>
     <button type="button" class="btn btn-primary sc-btn" data-cam-on>${icon('scan')}Usar la cámara</button>`:`<div class="note">La cámara en vivo necesita una conexión segura (https). Usa la foto del código.</div>`}
-    <label class="btn btn-soft sc-btn">${icon('upload')}Tomar o subir una foto del código<input type="file" accept="image/*" capture="environment" data-foto hidden></label>
+    <div data-fe aria-live="polite"></div>
+    <label class="btn btn-soft sc-btn">${icon('upload')}Tomar o subir una foto del código o de la caja<input type="file" accept="image/*" capture="environment" data-foto hidden></label>
     <div class="field" style="margin-top:12px"><label for="sc_code">O escribe el código del lote</label><input id="sc_code" placeholder="FX-XXXXXXXX" maxlength="40" autocapitalize="characters"></div><div data-res aria-live="polite"></div></div>`);
   const res=w.querySelector('[data-res]'), est=w.querySelector('[data-est]'), caja=w.querySelector('[data-cam]'), nota=(t,mal)=>{ res.innerHTML='<div class="note"'+(mal?' style="background:var(--danger-soft);color:var(--danger-ink)"':'')+'>'+t+'</div>'; };
   const hallado=t=>{ const c=codigoDesdeTexto(t), l=c&&data.lotes.find(x=>x.codigo===c);
     if(l){ if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){} if(caja){ caja.classList.add('ok'); if(est) est.textContent='Lote encontrado: '+l.producto; } setTimeout(()=>{ pararCamara(); closeSheet(); verLote(l.id); toast('Lote encontrado'); }, caja&&_cam?450:0); return true; }
     nota((c?'El código '+esc(c)+' no pertenece a esta droguería.':'El código leído no es de FARMIX.')+(t?'<br><span class="small">Texto leído: '+esc(String(t).slice(0,160))+'</span>':'')); return false; };
-  w.querySelector('[data-foto]').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; nota('Leyendo el código…'); try{ const t=await decodificarImagen(f); if(!t) nota('No se encontró un código QR en la foto. Intenta con más luz y más cerca.'); else hallado(t); }catch(err){ nota('No se pudo leer la foto (el lector necesita conexión la primera vez).',true); } };
+  w.querySelector('[data-foto]').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; nota('Leyendo el código…'); let t=''; try{ t=await decodificarImagen(f); }catch(err){} if(t&&codigoDesdeTexto(t)){ hallado(t); return; }
+    nota('No hay un QR de FARMIX en la foto: leyendo el lote y el vencimiento de la caja…'); try{ await fotoEmpaqueEscaner(w,f,txt=>nota(txt)); res.innerHTML=''; }catch(err){ nota('No se pudo leer la foto: '+esc((err&&err.message)||'error')+'. Intenta con más luz y más cerca.',true); } };
   w.querySelector('#sc_code').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); hallado(e.target.value); } });
   const b=w.querySelector('[data-cam-on]'); if(b) b.onclick=async()=>{ b.disabled=true; if(est) est.textContent='Abriendo la cámara…';
     try{ _cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}); const v=w.querySelector('video'); v.srcObject=_cam; await v.play(); caja.classList.add('on'); b.hidden=true;
       const track=_cam.getVideoTracks()[0], caps=track.getCapabilities?track.getCapabilities():{}, luz=w.querySelector('[data-luz]');
       if(caps&&caps.torch){ luz.hidden=false; luz.onclick=async()=>{ const on=luz.getAttribute('aria-pressed')!=='true'; try{ await track.applyConstraints({advanced:[{torch:on}]}); luz.setAttribute('aria-pressed',String(on)); }catch(e){} }; }
-      const dec=await obtenerDecodificador(); if(est) est.textContent='Buscando un código QR…';
-      const loop=async()=>{ if(!_cam) return; try{ const t=await dec(v); if(t&&hallado(t)) return; }catch(e){} setTimeout(loop,220); }; loop(); }
+      const dec=await obtenerDecodificador(); if(est) est.textContent='Buscando el QR o leyendo la caja…';
+      const loop=async()=>{ if(!_cam) return; try{ const t=await dec(v); if(t&&codigoDesdeTexto(t)&&hallado(t)) return; }catch(e){} setTimeout(loop,220); }; loop(); textoVivo(w,v); }
     catch(err){ b.disabled=false; if(est) est.textContent='Cámara no disponible'; const n=err&&err.name;
       nota(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError'?'El permiso de la cámara está bloqueado. Actívalo en la configuración del navegador para este sitio, o usa la foto del código.':n==='NotFoundError'||n==='OverconstrainedError'?'No se encontró una cámara en este dispositivo. Usa la foto del código.':'No se pudo abrir la cámara. Revisa que el navegador tenga permiso de cámara para este sitio y que otra aplicación no la esté usando; mientras tanto, usa la foto del código.',true); } };
-  openSheet({title:'Escanear código QR', body:w, foot:[mkBtn('Cerrar','btn-soft',()=>{ pararCamara(); closeSheet(); }),mkBtn('Buscar código','btn-primary',()=>hallado(w.querySelector('#sc_code').value))]});
+  openSheet({title:'Escanear lote o empaque', body:w, foot:[mkBtn('Cerrar','btn-soft',()=>{ pararCamara(); closeSheet(); }),mkBtn('Buscar código','btn-primary',()=>hallado(w.querySelector('#sc_code').value))]});
   const ov=document.getElementById('overlay'), obs=new MutationObserver(()=>{ if(!ov.classList.contains('open')){ pararCamara(); obs.disconnect(); } }); obs.observe(ov,{attributes:true,attributeFilter:['class']}); }
+/* ---------- Lectura del empaque dentro del mismo escáner (motor en vivo de FARMA-ETIQUETA, fe/vivo.js) ---------- */
+let _feSeq=0; const _dorm=ms=>new Promise(r=>setTimeout(r,ms)), normLote=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function feCrop(v,w){ const vw=v.videoWidth, vh=v.videoHeight; if(!vw||!vh) return null; const vb=v.getBoundingClientRect(), m=w.querySelector('.sc-marco').getBoundingClientRect();
+  const s=Math.max(vb.width/vw,vb.height/vh), ox=(vb.width-vw*s)/2, oy=(vb.height-vh*s)/2, gx0=vb.left+vb.width*.01, gx1=vb.right-vb.width*.01;   // todo el ancho visible: el lote suele ir al borde de la caja
+  const sx=Math.max(0,(gx0-vb.left-ox)/s), sy=Math.max(0,(m.top-vb.top-oy)/s), sw=Math.min(vw-sx,(gx1-gx0)/s), sh=Math.min(vh-sy,m.height/s);
+  const k=Math.min(2.5,1400/sw), c=document.createElement('canvas'); c.width=Math.round(sw*k); c.height=Math.round(sh*k); const x=c.getContext('2d',{willReadFrequently:true}); x.filter='grayscale(1) contrast(1.25)'; x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height); return c; }
+function feCuadro(v){ const vw=v.videoWidth, vh=v.videoHeight, k=Math.min(1,1600/Math.max(vw,vh)), c=document.createElement('canvas'); c.width=Math.round(vw*k); c.height=Math.round(vh*k); c.getContext('2d').drawImage(v,0,0,c.width,c.height); return c; }
+function feDatos(M){ const b=f=>M.best[f]&&M.best[f].v||'', ok=f=>M.sure(f)?'alta':'baja';
+  return { producto:[b('nombre'),b('concentracion'),b('formaFarmaceutica')].filter(Boolean).join(' '), titular:b('laboratorio'), registro:b('registroSanitario'), lote:b('lote'), vence:vencISO(b('vencimiento')), venceTxt:b('vencimiento'),
+    c:{producto:ok('nombre'),registro:ok('registroSanitario'),lote:ok('lote'),vence:ok('vencimiento'),cantidad:'baja'} }; }
+function fePintar(w,M){ const box=w.querySelector('[data-fe]'); if(!box||!box.firstChild) return; const ch=box.querySelector('.fe-chips'), acc=box.querySelector('.fe-acc'), D=M.datos();
+  ch.innerHTML=''; D.forEach(d=>{ if(d.ok) ch.appendChild(node(`<span class="fe-chip ok">✓ ${esc(d.label)}: ${esc(d.v)}</span>`)); else { const b=node(`<button type="button" class="fe-chip warn" title="Tocar si coincide con la caja">… ${esc(d.label)}: ${esc(d.v)} <small>(tocar si es correcto)</small></button>`); b.onclick=()=>{ M.forzar(d.f); fePintar(w,M); feRevisar(w,M); }; ch.appendChild(b); } });
+  const hay=M.sure('lote')||M.sure('vencimiento');
+  if(hay&&!acc.childElementCount){ const datos=()=>feDatos(M);
+    acc.appendChild(mkBtn(icon('plus')+'Registrar recepción con estos datos','btn-primary btn-sm',()=>{ const d=datos(); _feSeq++; pararCamara(); closeSheet(); if(current!=='lotes'){ current='lotes'; render(); }
+      verificar([{f:{producto:d.producto,registro:d.registro,lote:d.lote,vence:d.vence,cantidad:''},c:d.c}],{etapa:'recepcion',metodo:'Escáner en vivo (lector de FARMA-ETIQUETA)'}); }));
+    acc.appendChild(mkBtn(icon('plus')+'Agregar a Vencimientos','btn-soft btn-sm',()=>{ const d=datos(); _feSeq++; pararCamara(); closeSheet(); current='vencimientos'; render(); nuevoProducto({producto:d.producto,titular:d.titular,registro:d.registro,lote:d.lote,fecha:d.vence}); })); }
+  acc.hidden=!hay; }
+function feRevisar(w,M){ if(!M.sure('lote')) return false; const n=normLote(M.best.lote.v), l=n&&data.lotes.find(x=>normLote(x.lote)===n); if(!l) return false;
+  const caja=w.querySelector('[data-cam]'), est=w.querySelector('[data-est]'); if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){}
+  if(caja){ caja.classList.add('ok'); if(est) est.textContent='Lote encontrado por su número: '+l.producto; } _feSeq++; setTimeout(()=>{ pararCamara(); closeSheet(); verLote(l.id); toast('Lote '+l.lote+' encontrado'); },450); return true; }
+function feCaja(w){ const box=w.querySelector('[data-fe]'); if(!box.firstChild) box.innerHTML='<div class="fe-vivo"><div class="fe-st"></div><div class="fe-chips"></div><div class="fe-acc" hidden></div></div>'; return box.querySelector('.fe-st'); }
+async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent='Preparando la lectura del lote y el vencimiento de la caja…';
+  let M; try{ const mod=await import('./fe/vivo.js'); await mod.preparar((t,f)=>{ if(seq===_feSeq) st.textContent='Preparando la lectura de texto: '+t+(f!=null&&f>0&&f<1?' '+Math.round(f*100)+' %':''); }); M=mod.motorVivo(); w._feM=M; }
+  catch(e){ st.textContent='La lectura del lote y el vencimiento no está disponible ahora (necesita conexión la primera vez). El QR sigue funcionando.'; return; }
+  let n=0;
+  while(_cam&&seq===_feSeq){ if(document.hidden||v.readyState<2){ await _dorm(250); continue; }
+    try{ if(n%2===0){ const fc=feCuadro(v); try{ await M.codigos(fc); }finally{ fc.width=fc.height=0; } }
+      const c=feCrop(v,w); if(!c){ await _dorm(200); continue; } const txt=await M.leer(c); c.width=c.height=0; if(seq!==_feSeq) break;
+      const falta=['lote','vencimiento'].filter(f=>!M.sure(f)).map(f=>f==='lote'?'lote':'vencimiento');
+      st.textContent=falta.length?(txt.length>2?'Leyendo la caja… falta: '+falta.join(' y ')+'. Acerca esa parte al recuadro, sin reflejos.':'Si es una caja, acércala (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Elige qué hacer con estos datos.';
+      fePintar(w,M); if(feRevisar(w,M)) return; }catch(e){ await _dorm(300); }
+    n++; } }
+async function fotoEmpaqueEscaner(w,f,paso){ const st=feCaja(w); const {leerEmpaque}=await import('./fe/lector.js'); const mod=await import('./fe/vivo.js');
+  const r=await leerEmpaque(f,(t,fr)=>{ st.textContent=t+(fr!=null&&fr>0&&fr<1?' '+Math.round(fr*100)+' %':''); }); const M=w._feM||mod.motorVivo(); w._feM=M; M.desdeFoto(r.fields);
+  st.textContent=r.fields.length?'Datos leídos de la foto de la caja ('+r.secs+' s). Toca los que estén por confirmar si coinciden con la caja.':'No se encontraron datos en la foto. Intenta más cerca y sin reflejos.'; fePintar(w,M); feRevisar(w,M); }
 /* ---------- Estantes (etapa 2) ---------- */
 function editarEstante(e){ const nuevo=!e; e=e||{codigo:'E-'+String((data.estantes||[]).length+1).padStart(2,'0'),nombre:''}; const w=node(`<div><div class="field"><label for="es_c">Código del estante</label><input id="es_c" maxlength="20" value="${esc(e.codigo)}"></div><div class="field"><label for="es_n">Nombre o contenido</label><input id="es_n" maxlength="60" value="${esc(e.nombre)}" placeholder="Ej.: Analgésicos, cadena de frío"></div><div data-err aria-live="polite"></div></div>`);
   openSheet({title:nuevo?'Nuevo estante':'Editar estante', body:w, foot:[mkBtn('Cancelar','btn-soft',closeSheet),mkBtn('Guardar','btn-primary',()=>{ const c=w.querySelector('#es_c').value.trim().toUpperCase(), n=w.querySelector('#es_n').value.trim(); if(!c){ w.querySelector('[data-err]').innerHTML='<div class="note">Escribe el código.</div>'; return; }

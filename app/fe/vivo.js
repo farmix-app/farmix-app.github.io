@@ -1,0 +1,60 @@
+// Motor del «Escáner en vivo» de FARMA-ETIQUETA 1.24.1 (js/live.js) sin su pantalla propia, para usarlo dentro del
+// escáner de FARMIX: la misma cámara busca el QR de FARMIX y, a la vez, lee el texto y los códigos del empaque.
+// Reglas de FARMA-ETIQUETA que se conservan:
+//  - un dato es SEGURO cuando se lee igual varias veces (lote y fechas: 3) y al menos el doble que cualquier lectura rival;
+//  - un lote sin etiqueta (LOTE, LOT…) no se adivina; las casillas L / F / V se buscan cada 3 imágenes;
+//  - el código GS1 (DataMatrix / QR del empaque) trae lote y fechas exactos y cuenta como seguro de inmediato;
+//  - un dato sin confirmar solo se acepta si el usuario lo toca.
+import { recognize, initOCR, nativeOcrEngine } from './ocr.js';
+import { extractFields, extractZone } from './extract.js';
+import { readBoxes } from './boxes.js';
+import { fixLotLines } from './glyphs.js';
+import { readBarcodes, parseGS1 } from './barcode.js';
+import { LOW } from './perf.js';
+
+export const NAMES = { nombre: 'Nombre', concentracion: 'Concentración', formaFarmaceutica: 'Forma', laboratorio: 'Laboratorio',
+  registroSanitario: 'Registro INVIMA', lote: 'Lote', fechaFabricacion: 'Fabricación', vencimiento: 'Vencimiento', codigoBarras: 'Código de barras' };
+const need = f => ['lote', 'fechaFabricacion', 'vencimiento'].includes(f) ? 3 : 2;
+
+export const preparar = prog => initOCR(prog);
+
+export function motorVivo() {
+  const votes = {}, best = {}; let n = 0, barDone = false;
+  const sure = f => !!best[f] && (best[f].forced || (best[f].n >= need(f) && best[f].n >= 2 * best[f].rival));
+  const vote = (f, v, w = 1) => {
+    if (!v || !NAMES[f]) return;
+    const k = (votes[f] ||= {}); k[v] = (k[v] || 0) + w;
+    const [top, second = ['', 0]] = Object.entries(k).sort((a, b) => b[1] - a[1]);
+    best[f] = { v: top[0], n: top[1], rival: second[1], forced: best[f]?.forced && best[f].v === top[0] };
+  };
+  return {
+    // Una imagen del recuadro: texto (alterna bloque y texto disperso), casillas L/F/V cada 3 imágenes.
+    async leer(c) {
+      const r = await recognize(c, () => {}, n++ % 2 ? '11' : '6');
+      fixLotLines(c, r.lines);
+      for (const f of extractFields(r.lines).fields) if (!f.doubt && (f.conf == null || f.conf >= 55)) vote(f.field, f.value, f.conf >= 85 ? 2 : 1);
+      const z = extractZone(r.lines);
+      for (const f of ['lote', 'fechaFabricacion', 'vencimiento']) if (z[f] && (z[f].labelled || f !== 'lote')) vote(f, z[f].value, z[f].labelled ? 1 : 0.5);
+      if (n % 3 === 0 && !(await nativeOcrEngine())) for (const f of await readBoxes(c).catch(() => [])) if (!f.doubt) vote(f.field, f.value);
+      return r.text.replace(/\s+/g, ' ').trim();
+    },
+    // Códigos del empaque en la imagen completa (GS1: lote y fechas exactos). Devuelve los valores crudos leídos.
+    async codigos(c) {
+      const raw = [];
+      for (const b of await readBarcodes(c)) {
+        raw.push(b.value);
+        if (barDone) continue;
+        const g = /DataMatrix|QR|Code 128/i.test(b.format) ? parseGS1(b.value) : null;
+        if (g) { if (g.gtin) vote('codigoBarras', g.gtin, 9); if (g.lote) vote('lote', g.lote, 9); if (g.venc) vote('vencimiento', g.venc, 9); if (g.fab) vote('fechaFabricacion', g.fab, 9); barDone = true; }
+        else if (/^(EAN|UPC)/i.test(b.format)) { vote('codigoBarras', b.value, 9); }
+      }
+      return raw;
+    },
+    // Resultado de una lectura completa de foto (lector.js): lo no dudoso cuenta como seguro.
+    desdeFoto(fields) { for (const f of fields) if (NAMES[f.field] && f.value) { vote(f.field, f.value, f.doubt ? 1 : 9); } },
+    forzar(f) { if (best[f]) best[f].forced = true; },
+    sure, best,
+    datos() { return Object.keys(NAMES).filter(f => best[f]).map(f => ({ f, label: NAMES[f], v: best[f].v, ok: sure(f) })); },
+    lento: LOW,
+  };
+}
