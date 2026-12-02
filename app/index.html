@@ -13,6 +13,22 @@ if(!window.FX_LITE&&ls!=='0')addEventListener('load',function(){setTimeout(funct
 if(t[Math.floor(t.length*.6)]>25){localStorage.setItem('fx_lite','1');on();dispatchEvent(new Event('fx-lite'));}}})(performance.now());},900);});
 }catch(e){}})();</script>
 
+<script>/* App FARMIX para Android: la app instalada entrega los lectores de Google ML Kit del teléfono (texto y códigos).
+   Se exponen con la misma forma que usaba FARMA-ETIQUETA (Capacitor.Plugins.NativeOcr), así el escáner los usa sin cambios.
+   También: descargas a la carpeta Descargas, impresión de rótulos y el botón Atrás del teléfono. */
+(function(){var N=window.FarmixNativo;if(!N)return;document.documentElement.classList.add('app-android');
+var cb={},id=0;window.__fxNat=function(i,j){var f=cb[i];delete cb[i];if(f)f(JSON.parse(j));};
+var call=function(m,a){return new Promise(function(ok,mal){var i=++id;cb[i]=function(r){r&&r.error?mal(new Error(r.error)):ok(r);};N[m](i,a||'');});};
+window.Capacitor=window.Capacitor||{};Capacitor.Plugins=Capacitor.Plugins||{};
+Capacitor.Plugins.NativeOcr={available:function(){return call('disponible');},recognize:function(o){return call('texto',o.image);},barcodes:function(o){return call('codigos',o.image);}};
+var clic=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){var h=this.href||'';
+if(this.download&&/^(blob|data):/.test(h)){var nom=this.download;fetch(h).then(function(r){return r.blob();}).then(function(b){var fr=new FileReader();
+fr.onload=function(){N.guardar(nom,b.type||'application/octet-stream',String(fr.result).split(',')[1]);};fr.readAsDataURL(b);});return;}return clic.call(this);};
+window.print=function(){var d=document.documentElement.cloneNode(true);d.querySelectorAll('script').forEach(function(x){x.remove();});
+N.imprimir('<!DOCTYPE html>'+d.outerHTML,location.href);setTimeout(function(){dispatchEvent(new Event('afterprint'));},50);};
+window.fxAtras=function(){var c=document.querySelector('#overlay.open [data-close]')||document.querySelector('.rt-ov [data-close],[role=dialog] [data-close]');if(c){c.click();return true;}return false;};
+})();</script>
+
 <meta charset="UTF-8">
 <meta name="farmix-version" content="1.0">
 <meta name="author" content="Alejandro Pacheco Montes">
@@ -2546,6 +2562,9 @@ function imprimirEtiquetas(L){ let p=document.getElementById('lblPrint'); if(!p)
   document.body.classList.add('print-lbl'); const fin=()=>{ document.body.classList.remove('print-lbl'); window.removeEventListener('afterprint',fin); }; window.addEventListener('afterprint',fin); setTimeout(()=>{ try{ window.print(); }catch(e){} setTimeout(fin,1500); },60); }
 /* ---------- Escáner de códigos QR ---------- */
 async function obtenerDecodificador(){ // Detector nativo (Android/Chrome) o jsQR (iPhone/Safari y demás)
+  const nat=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NativeOcr; if(nat){ try{ if((await nat.available()).engine){ const c=document.createElement('canvas'), x=c.getContext('2d');   // app Android: Google ML Kit
+    return async src=>{ const w=src.videoWidth||src.width, h=src.videoHeight||src.height; if(!w||!h) return ''; const k=Math.min(1,1280/Math.max(w,h)); c.width=Math.round(w*k); c.height=Math.round(h*k); x.drawImage(src,0,0,c.width,c.height);
+      const r=(await nat.barcodes({image:c.toDataURL('image/jpeg',.85).split(',')[1]})).codes||[]; const q=r.find(o=>o.format==='QR')||r[0]; return q?q.value:''; }; } }catch(e){} }
   if('BarcodeDetector' in window){ try{ const f=BarcodeDetector.getSupportedFormats?await BarcodeDetector.getSupportedFormats():['qr_code']; if(f.includes('qr_code')){ const bd=new BarcodeDetector({formats:['qr_code']}); return async src=>{ const r=await bd.detect(src); return r.length?r[0].rawValue:''; }; } }catch(e){} }
   await cargarLib('jsqr'); const c=document.createElement('canvas'), x=c.getContext('2d',{willReadFrequently:true});
   return async src=>{ const w=src.videoWidth||src.width, h=src.videoHeight||src.height; if(!w||!h) return ''; const k=Math.min(1,960/Math.max(w,h)); c.width=Math.round(w*k); c.height=Math.round(h*k); x.drawImage(src,0,0,c.width,c.height); const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'attemptBoth'}); return r?r.data:''; }; }
@@ -2556,6 +2575,7 @@ function abrirEscaner(){ const camOK=!!(navigator.mediaDevices&&navigator.mediaD
     <button type="button" class="btn btn-primary sc-btn" data-cam-on>${icon('scan')}Usar la cámara</button>`:`<div class="note">La cámara en vivo necesita una conexión segura (https). Usa la foto del código.</div>`}
     <div data-fe aria-live="polite"></div>
     <label class="btn btn-soft sc-btn">${icon('upload')}Tomar o subir una foto del código o de la caja<input type="file" accept="image/*" capture="environment" data-foto hidden></label>
+    ${/Android/i.test(navigator.userAgent)&&!window.FarmixNativo?`<a class="note" style="display:block;margin-top:10px;text-decoration:none" href="../#android">${icon('scan')} <b>¿Lectura difícil?</b> Instala la app FARMIX para Android: lee con el lector del celular (Google ML Kit), más rápido y preciso.</a>`:''}
     <div class="field" style="margin-top:12px"><label for="sc_code">O escribe el código del lote</label><input id="sc_code" placeholder="FX-XXXXXXXX" maxlength="40" autocapitalize="characters"></div><div data-res aria-live="polite"></div></div>`);
   const res=w.querySelector('[data-res]'), est=w.querySelector('[data-est]'), caja=w.querySelector('[data-cam]'), nota=(t,mal)=>{ res.innerHTML='<div class="note"'+(mal?' style="background:var(--danger-soft);color:var(--danger-ink)"':'')+'>'+t+'</div>'; };
   const hallado=t=>{ const c=codigoDesdeTexto(t), l=c&&data.lotes.find(x=>x.codigo===c);
@@ -2655,7 +2675,7 @@ function feRevisar(w,M){ if(!M.sure('lote')) return false; const n=normLote(M.be
 function feCaja(w){ const box=w.querySelector('[data-fe]'); if(!box.firstChild) box.innerHTML='<div class="fe-vivo"><div class="fe-st"></div><div class="fe-chips"></div><div class="fe-bts"><button type="button" class="fe-rel fe-flash" data-flash>📸 Foto con flash (alta calidad)</button><button type="button" class="fe-rel" data-rel>Lote o fecha en relieve: leer relieve</button></div><div class="fe-tip" hidden></div><div class="fe-acc" hidden></div></div>'; return box.querySelector('.fe-st'); }
 async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent='Preparando la lectura del lote y el vencimiento de la caja…';
   const M0={datos:()=>[],sure:()=>false,best:{},forzar(){}}; fePintar(w,M0);
-  let M; try{ const mod=await import('./fe/vivo.js'); await mod.preparar((t,f)=>{ if(seq===_feSeq) st.textContent='Preparando la lectura de texto: '+t+(f!=null&&f>0&&f<1?' '+Math.round(f*100)+' %':''); }); M=mod.motorVivo(); w._feM=M; }
+  let M; try{ const mod=await import('./fe/vivo.js'); await mod.preparar((t,f)=>{ if(seq===_feSeq) st.textContent='Preparando la lectura de texto: '+t+(f!=null&&f>0&&f<1?' '+Math.round(f*100)+' %':''); }); M=mod.motorVivo(); w._feM=M; try{ if(await mod.motorNativo()){ w._feNat=true; st.textContent='Lector del celular (Google ML Kit) listo: apunta al lote y al vencimiento.'; } }catch(e){} }
   catch(e){ st.textContent='La lectura del lote y el vencimiento no está disponible ahora (necesita conexión la primera vez). El QR sigue funcionando.'; return; }
   let n=0, t0=performance.now(), tRel=0, relPend=false;
   const relieve=async()=>{ const rc=feCropRaw(v,w); if(!rc) return; tRel=performance.now(); st.textContent='Buscando lote y vencimiento EN RELIEVE (sin tinta)…';

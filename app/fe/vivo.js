@@ -19,7 +19,9 @@ export const NAMES = { nombre: 'Nombre', concentracion: 'Concentración', formaF
   registroSanitario: 'Registro INVIMA', lote: 'Lote', fechaFabricacion: 'Fabricación', vencimiento: 'Vencimiento', codigoBarras: 'Código de barras' };
 const need = f => ['lote', 'fechaFabricacion', 'vencimiento'].includes(f) ? 3 : 2;
 
-export const preparar = prog => initOCR(prog);
+// En la app Android con Google ML Kit no se descarga Tesseract: el teléfono lee el texto.
+export const preparar = async prog => { if (await nativeOcrEngine()) return; return initOCR(prog); };
+export const motorNativo = nativeOcrEngine;
 
 export function motorVivo() {
   const votes = {}, best = {}; let n = 0, barDone = false;

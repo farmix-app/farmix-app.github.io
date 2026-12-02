@@ -96,8 +96,10 @@ export async function leerEmpaque(file, prog = () => {}) {
   const src = p.hi || p.blob;
   let canvas;
   try {
-    prog('Preparando el lector de texto (la primera vez descarga unos 15 MB)…');
-    await initOCR((t, f) => prog(t, f));
+    if (!(await nativeOcrEngine())) {   // con Google ML Kit (app Android) no hace falta descargar Tesseract
+      prog('Preparando el lector de texto (la primera vez descarga unos 15 MB)…');
+      await initOCR((t, f) => prog(t, f));
+    }
     const side = (await nativeOcrEngine()) ? (LOW ? 2400 : 3200) : (LOW ? 1800 : 2200);
     canvas = await blobToCanvas(src, side);
     prog('Leyendo el texto del empaque…');
