@@ -38,6 +38,8 @@ export function motorVivo() {
     }
     k[v] = (k[v] || 0) + w;
     const [top, second = ['', 0]] = Object.entries(k).sort((a, b) => b[1] - a[1]);
+    // una sugerencia de la IA no se pierde por lecturas sueltas: solo la reemplaza una lectura ya confirmada
+    if (best[f]?.ia && top[0] !== best[f].v && top[1] < need(f)) return;
     best[f] = { v: top[0], n: top[1], rival: second[1], forced: best[f]?.forced && best[f].v === top[0] };
   };
   return {
@@ -80,9 +82,20 @@ export function motorVivo() {
       for (const [f, v] of Object.entries(inf)) if (v && !v.deducido) vote(f, v.value, 1);
       return inf;
     },
+    // Dato leído por la IA (internet): queda por confirmar; si coincide con lo que ya leyó el escáner, suma un voto.
+    sugerir(f, v) {
+      if (!NAMES[f] || !v) return false;
+      const sin = x => x.replace(/[\s.\-\/]/g, '');
+      // la IA completa una lectura cortada («07.20» → «07/2011»): gana la completa con los votos de la cortada
+      if (best[f] && sin(v).length > sin(best[f].v).length && sin(v).startsWith(sin(best[f].v))) { vote(f, v, 1); return true; }
+      if (sure(f)) return false;
+      if (best[f] && best[f].v.replace(/\s+/g, '') === v.replace(/\s+/g, '')) { vote(f, best[f].v, 1); return true; }
+      best[f] = { v, n: 0, rival: 0, ia: true, forced: false }; return true;
+    },
+    fijar(f, v) { if (NAMES[f] && v) { if (best[f]) best[f].ia = false; vote(f, v, 9); best[f].forced = true; } },
     forzar(f) { if (best[f]) best[f].forced = true; },
     sure, best,
-    datos() { return Object.keys(NAMES).filter(f => best[f]).map(f => ({ f, label: NAMES[f] + (best[f].relief ? ' (relieve)' : ''), v: best[f].v, ok: sure(f) })); },
+    datos() { return Object.keys(NAMES).filter(f => best[f]).map(f => ({ f, label: NAMES[f] + (best[f].relief ? ' (relieve)' : best[f].ia ? ' (IA)' : ''), v: best[f].v, ok: sure(f) })); },
     lento: LOW,
   };
 }

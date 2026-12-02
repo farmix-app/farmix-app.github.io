@@ -619,6 +619,7 @@ body[data-sec="personal"]{--accent:#0891B2;--accent-2:#0E7490}
 .fe-vivo{margin:2px 0 10px;padding:10px;border-radius:12px;background:rgba(11,122,102,.06)}.fe-st{font-size:13px;line-height:1.4;color:var(--muted,#5b6b65)}
 .fe-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fe-chip{font:inherit;font-size:12.5px;border-radius:999px;padding:4px 10px;border:1px solid transparent}
 .fe-chip.ok{background:rgba(11,122,102,.14);color:#075e4f}.fe-chip.warn{background:rgba(234,88,12,.10);color:#9a3412;border-color:rgba(234,88,12,.35);cursor:pointer}.fe-chip small{opacity:.8}
+.fe-ia{margin-top:10px;display:flex;flex-direction:column;gap:8px}.fe-ia-t{font-weight:800;font-size:14px}.fe-ia-p{margin:0;padding-left:20px;font-size:13.5px}.fe-ia-k{display:flex;gap:8px}.fe-ia-k input{flex:1;min-width:0}.fe-inv{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid rgba(11,122,102,.35);border-radius:12px;font-size:13.5px}.fe-inv.mal{border-color:var(--danger-ink,#B42340)}.fe-inv.mal strong{color:var(--danger-ink,#B42340)}.fe-inv .btn{margin-top:6px;align-self:flex-start}
 .fe-acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fe-rel{margin-top:8px;font:inherit;font-size:12.5px;font-weight:700;color:#0B7A66;background:none;border:1px dashed rgba(11,122,102,.45);border-radius:999px;padding:5px 12px;cursor:pointer}.fe-rel:disabled{opacity:.5}.fe-bts{display:flex;flex-wrap:wrap;gap:6px}.fe-flash{color:#fff;background:#0B7A66;border-style:solid}.fe-tip{margin-top:6px;font-size:12.5px;padding:6px 10px;border-radius:10px;background:rgba(234,88,12,.12);color:#9a3412}.fe-tip[hidden]{display:none}.fe-acc[hidden]{display:none}
 .fe-form{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;width:100%;margin-top:4px;padding:10px;border-radius:12px;background:var(--surface,#fff);border:1px solid rgba(11,122,102,.25)}
 .fe-form .field{margin:0}.fe-form label{font-size:12px}.fe-form .fe-full,.fe-form .fe-err,.fe-form .fe-btns,.fe-form .fe-form-t{grid-column:1/-1}.fe-form-t{font-weight:800;font-size:13.5px;color:#0B7A66}
@@ -2672,7 +2673,7 @@ function fePintar(w,M){ const box=w.querySelector('[data-fe]'); if(!box||!box.fi
 function feRevisar(w,M){ if(!M.sure('lote')) return false; const n=normLote(M.best.lote.v), l=n&&data.lotes.find(x=>normLote(x.lote)===n); if(!l) return false;
   const caja=w.querySelector('[data-cam]'), est=w.querySelector('[data-est]'); if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){}
   if(caja){ caja.classList.add('ok'); if(est) est.textContent='Lote encontrado por su número: '+l.producto; } _feSeq++; setTimeout(()=>{ pararCamara(); closeSheet(); verLote(l.id); toast('Lote '+l.lote+' encontrado'); },450); return true; }
-function feCaja(w){ const box=w.querySelector('[data-fe]'); if(!box.firstChild) box.innerHTML='<div class="fe-vivo"><div class="fe-st"></div><div class="fe-chips"></div><div class="fe-bts"><button type="button" class="fe-rel fe-flash" data-flash>📸 Foto con flash (alta calidad)</button><button type="button" class="fe-rel" data-rel>Lote o fecha en relieve: leer relieve</button></div><div class="fe-tip" hidden></div><div class="fe-acc" hidden></div></div>'; return box.querySelector('.fe-st'); }
+function feCaja(w){ const box=w.querySelector('[data-fe]'); if(!box.firstChild){ box.innerHTML='<div class="fe-vivo"><div class="fe-st"></div><div class="fe-chips"></div><div class="fe-bts"><button type="button" class="fe-rel fe-flash" data-flash>📸 Foto con flash (alta calidad)</button><button type="button" class="fe-rel" data-rel>Lote o fecha en relieve: leer relieve</button><button type="button" class="fe-rel fe-iab" data-ia>🌐 Buscar con IA e internet</button></div><div class="fe-tip" hidden></div><div class="fe-ia" hidden></div><div class="fe-acc" hidden></div></div>'; const ib=box.querySelector('[data-ia]'); if(ib) ib.onclick=()=>feIA(w); } return box.querySelector('.fe-st'); }
 async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent='Preparando la lectura del lote y el vencimiento de la caja…';
   const M0={datos:()=>[],sure:()=>false,best:{},forzar(){}}; fePintar(w,M0);
   let M; try{ const mod=await import('./fe/vivo.js'); await mod.preparar((t,f)=>{ if(seq===_feSeq) st.textContent='Preparando la lectura de texto: '+t+(f!=null&&f>0&&f<1?' '+Math.round(f*100)+' %':''); }); M=mod.motorVivo(); w._feM=M; try{ if(await mod.motorNativo()){ w._feNat=true; st.textContent='Lector del celular (Google ML Kit) listo: apunta al lote y al vencimiento.'; } }catch(e){} }
@@ -2699,7 +2700,42 @@ async function textoVivo(w,v){ const seq=++_feSeq, st=feCaja(w); st.textContent=
       st.textContent=falta.length?(txt.length>2?'Leyendo la caja… falta: '+falta.join(' y ')+'. Acerca esa parte al recuadro, sin reflejos.':'Si es una caja, acércala (10 a 15 cm) para leer el lote y el vencimiento.'):'Listo: lote y vencimiento confirmados. Elige qué hacer con estos datos.';
       fePintar(w,M); if(feRevisar(w,M)) return; }catch(e){ await _dorm(300); }
     n++; } }
-async function fotoEmpaqueEscaner(w,f,paso){ const st=feCaja(w); const {leerEmpaque}=await import('./fe/lector.js'); const mod=await import('./fe/vivo.js');
+/* ---------- Apoyo por internet: IA gratis (Gemini) e INVIMA (datos.gov.co) ---------- */
+async function feImagenIA(w){ const v=w.querySelector('video');
+  if(_cam&&v&&v.readyState>=2){ const c=feCuadro(v), u=c.toDataURL('image/jpeg',.9); c.width=c.height=0; return u; }
+  if(w._feFoto){ const bmp=await createImageBitmap(w._feFoto), k=Math.min(1,1600/Math.max(bmp.width,bmp.height)), c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k); c.getContext('2d').drawImage(bmp,0,0,c.width,c.height); bmp.close&&bmp.close(); const u=c.toDataURL('image/jpeg',.9); c.width=c.height=0; return u; }
+  return ''; }
+async function feMotor(w){ if(!w._feM){ const mod=await import('./fe/vivo.js'); w._feM=mod.motorVivo(); } return w._feM; }
+function feIAClave(w,I){ const box=w.querySelector('.fe-ia'); box.hidden=false;
+  box.innerHTML=`<div class="fe-ia-t">IA gratis para cajas difíciles</div><ol class="fe-ia-p"><li>Entra a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con una cuenta de Google.</li><li>Toca «Create API key» y copia la clave.</li><li>Pégala aquí. Es gratis y queda guardada solo en este equipo.</li></ol>
+    <div class="fe-ia-k"><input type="password" autocomplete="off" placeholder="Clave de Google AI Studio" aria-label="Clave de la IA"><button type="button" class="btn btn-primary">Guardar</button></div>
+    <div class="muted small">La foto de la caja se envía a Google para leerla. No fotografíes datos de pacientes.</div>
+    <button type="button" class="fe-rel" data-solo>Buscar solo en el INVIMA (sin IA)</button>`;
+  const inp=box.querySelector('input'); box.querySelector('.btn').onclick=()=>{ const k=inp.value.trim(); if(k.length<20){ inp.focus(); toast('Pega la clave completa'); return; } I.guardarClave(k); box.innerHTML=''; box.hidden=true; feIA(w); };
+  box.querySelector('[data-solo]').onclick=async()=>{ const M=await feMotor(w); box.innerHTML=''; await feInvima(w,M,I); }; }
+async function feIA(w){ const I=await import('./fe/internet.js'), st=feCaja(w), b=w.querySelector('[data-ia]');
+  if(!I.clave()){ feIAClave(w,I); return; }
+  if(b) b.disabled=true;
+  try{ const url=await feImagenIA(w); const M=await feMotor(w);
+    if(!url){ st.textContent='Abre la cámara o toma una foto de la caja para usar la IA.'; return; }
+    st.textContent='Consultando la IA gratis (Gemini) con la imagen de la caja…'; const t0=performance.now();
+    const d=await I.leerConIA(url); let n=0; for(const [f,x] of Object.entries(d)) if(M.sugerir(f,x)) n++;
+    st.textContent=n?'La IA leyó '+n+' datos en '+((performance.now()-t0)/1000).toFixed(1)+' s: tócalos si coinciden con la caja.':'La IA no encontró datos claros. Acerca la caja y vuelve a intentar.';
+    fePintar(w,M); await feInvima(w,M,I); }
+  catch(e){ st.textContent=(e&&e.message)||String(e); if(/clave/i.test(st.textContent)){ I.guardarClave(''); feIAClave(w,I); } }
+  finally{ if(b) b.disabled=false; } }
+async function feInvima(w,M,I){ const box=w.querySelector('.fe-ia'), g=f=>M.best[f]&&M.best[f].v||''; box.hidden=false;
+  const reg=g('registroSanitario'), nom=[g('nombre'),g('concentracion')].filter(Boolean).join(' ');
+  if(!reg&&!nom){ box.innerHTML='<div class="note">Para buscar en el INVIMA hace falta el registro sanitario o el nombre del medicamento. Acerca esa parte de la caja.</div>'; return; }
+  box.innerHTML='<div class="muted small">Buscando en la base pública del INVIMA…</div>';
+  let R; try{ R=await I.buscarInvima({registro:reg,nombre:nom}); }catch(e){ box.innerHTML='<div class="note">'+esc(e.message||'Sin conexión a internet.')+'</div>'; return; }
+  if(!R.length){ box.innerHTML='<div class="note">No se encontró «'+esc(reg||nom)+'» en la base del INVIMA (datos.gov.co). Revisa el registro en la caja.</div>'; return; }
+  box.innerHTML='<div class="fe-ia-t">Base pública del INVIMA'+(reg?' por registro':' por nombre')+'</div>';
+  R.slice(0,3).forEach(r=>{ const vig=/vigente/i.test(r.estado||''), it=node(`<div class="fe-inv${vig?'':' mal'}"><b>${esc(r.producto)}</b><span>${esc(r.titular||'')}</span><span>${esc(r.registro||'')} · <strong>${vig?'✓ Vigente':'⚠ '+esc(r.estado||'Sin estado')}</strong></span><span class="muted">${esc([r.forma,r.principios.join(', ')].filter(Boolean).join(' · '))}</span></div>`);
+    const u=mkBtn('Usar estos datos','btn-soft',()=>{ M.fijar('registroSanitario',r.registro); M.fijar('nombre',r.producto); if(r.titular) M.fijar('laboratorio',r.titular); const inp=w.querySelector('.fe-acc [data-k="producto"]'); if(inp){ inp.value=r.producto; inp.dataset.edit='1'; } fePintar(w,M); toast(vig?'Datos del INVIMA aplicados':'Atención: el registro no está vigente'); });
+    it.appendChild(u); box.appendChild(it); });
+  const q=node('<button type="button" class="fe-rel" style="margin-top:6px">Cambiar o quitar la clave de la IA</button>'); q.onclick=()=>{ I.guardarClave(''); feIAClave(w,I); }; if(I.clave()) box.appendChild(q); }
+async function fotoEmpaqueEscaner(w,f,paso){ w._feFoto=f; const st=feCaja(w); const {leerEmpaque}=await import('./fe/lector.js'); const mod=await import('./fe/vivo.js');
   const r=await leerEmpaque(f,(t,fr)=>{ st.textContent=t+(fr!=null&&fr>0&&fr<1?' '+Math.round(fr*100)+' %':''); }); const M=w._feM||mod.motorVivo(); w._feM=M; M.desdeFoto(r.fields);
   st.textContent=r.fields.length?'Datos leídos de la foto de la caja ('+r.secs+' s). Toca los que estén por confirmar si coinciden con la caja.':'No se encontraron datos en la foto. Intenta más cerca y sin reflejos.'; fePintar(w,M); feRevisar(w,M); }
 /* ---------- Estantes (etapa 2) ---------- */
