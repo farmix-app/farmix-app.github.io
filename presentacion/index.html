@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="es" data-theme="light">
-<head>
+<head><script>/* Modo ligero automático: en equipos antiguos o lentos se apagan los efectos pesados (3D, vidrio, animaciones
+   continuas, desplazamiento suavizado). El contenido y el diseño son los mismos. ?ligero=1 lo fuerza, ?ligero=0 lo quita. */
+(function(){try{var d=document.documentElement,n=navigator,c=n.connection||{},q=new URLSearchParams(location.search).get('ligero');
+if(q==='0'||q==='1')localStorage.setItem('fx_lite',q);var ls=localStorage.getItem('fx_lite');
+var auto=(n.deviceMemory&&n.deviceMemory<=3)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4)||c.saveData||/(^|-)2g|3g/.test(c.effectiveType||'')||(matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+var on=function(){d.classList.add('lite');window.FX_LITE=true;};
+if(ls==='1'||(ls!=='0'&&auto))on();
+/* prueba en vivo: si el equipo no sostiene ~40 cuadros por segundo, se activa (y se recuerda para la próxima vez) */
+if(!window.FX_LITE&&ls!=='0')addEventListener('load',function(){setTimeout(function(){if(document.hidden)return;var t=[],l=0,k=0;
+(function f(ts){if(document.hidden)return;if(l)t.push(ts-l);l=ts;if(++k<75)requestAnimationFrame(f);else{t.sort(function(a,b){return a-b});
+if(t[Math.floor(t.length*.6)]>25){localStorage.setItem('fx_lite','1');on();dispatchEvent(new Event('fx-lite'));}}})(performance.now());},900);});
+}catch(e){}})();</script>
+
 <meta charset="UTF-8">
 <meta name="author" content="Alejandro Pacheco Montes">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1242,6 +1254,10 @@ html[data-theme="dark"] .g-bins.gl .g-bin b{background:rgba(20,30,36,.9);color:#
    reemplaza por un fondo casi opaco (mismo color) y las listas largas solo se dibujan cuando se ven. */
 @media (pointer:coarse){*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 
+
+/* Modo ligero (equipos antiguos): mismo diseño, sin lo que más cuesta dibujar */
+html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.12s!important;scroll-behavior:auto!important}
+html.lite{scroll-behavior:auto!important}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Crect%20width=%2764%27%20height=%2764%27%20rx=%2715%27%20fill=%27%230A8F77%27/%3E%3Crect%20x=%2719%27%20y=%2713%27%20width=%279%27%20height=%2738%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3Crect%20x=%2719%27%20y=%2713%27%20width=%2728%27%20height=%279%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3Crect%20x=%2719%27%20y=%2729%27%20width=%2721%27%20height=%278%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACNElEQVR4nOyXPWhTURTH/+f2SZLqIAi1g8VS/FjqJugiCO3QRRcXdVEEoaiD1lKLdnBQiZG2Dl2UDCqiq+BSwUVwUPpA0Tp0KAjFoJjSD15fXpu8np77aEuapMlL+pJQ6G+6796TnB/v3Xs5x0AO4eH+y4TlLmJqZ+AoEQxsAWZkCJiQ//rJ4FGnJ/Yye53WR096myINDXFJeAZVRCTepULqCq5FZ9YFwoN9HYrwBkRNqAHMPMWKLjo3H39WnoXC1Vol9/IRtRDzDW8cGbpzXl77W9QB2R8X5A1wN+oGd+sd3loq7NDefYidPotGY5f3nLDmMTmbLPobO5PGq/ExTDt2sbBWQ7ZhM0ow0nkOpw60oVy08MMvHzcPkNwGgUKoEzr3li6ZIPAlkLDmUC56D4z9nSoZ50tgcnY6b273034Ewfb4BHUXiKye/2zunezMmzPlm3/4PYHABY43t+TN3S0g8M+20Pb8AQIX8Mv+xj0oF18CS67rJwwL6SWUiy+BH/8T6Dh4eMPcowJXrOnj3FckkJJLJZeid3zQAtVkR2B7CFg5x6uS47apgDQMX6U2P1Es6PUvE0oq17WSrJLjVgidWwt8LyWg67ph8xOCRudWijku3Yq/qy7Q5Oy6y/RM2T0xk0Fx1BqmkfTt6DevM3LczIB0CUnUCGlI/qRCkQE99gTQO5i0w+qIbhxRZST5+xQttuP6fUs/U25AeKjvkpTLXbJwLND2nHicoUadW9EX2esrAAAA//8OYz6EAAAABklEQVQDAMoVurqA4Rg3AAAAAElFTkSuQmCC">
@@ -2308,7 +2324,10 @@ html.lite .imx *,body.lite .imx *{animation:none!important;transition:none!impor
   </div>
   <div class="app-stage"><iframe id="appFrame" title="MVP FARMIX" allow="fullscreen; camera"></iframe><div class="app-load" id="appLoad"><span></span>Cargando FARMIX…</div></div>
 </div>
-<script src="../app/vendor/three-r128.min.js"></script>
+<script src="../app/vendor/three-r128.min.js"></script><script>/* Modo ligero: el 3D se dibuja a 1x, a 15 cuadros por segundo al entrar y luego a 4 por segundo (casi quieto): cuesta 4-15 veces menos */
+(function(){if(!window.THREE)return;var R=THREE.WebGLRenderer.prototype,r=R.render,sp=R.setPixelRatio;
+R.setPixelRatio=function(v){return sp.call(this,window.FX_LITE?Math.min(v,1):v);};
+R.render=function(){if(window.FX_LITE){var t=performance.now();if(!this.__lite){this.__lite=1;this.__n=0;try{sp.call(this,1);}catch(e){}}if(this.__t&&t-this.__t<(this.__n>40?250:66))return;this.__t=t;this.__n++;}return r.apply(this,arguments);};})();</script>
 <script src="../app/vendor/gsap.min.js"></script>
 <script src="../app/vendor/ScrollTrigger.min.js"></script>
 <script src="../app/vendor/lenis.min.js"></script>
@@ -2794,7 +2813,7 @@ mnav.addEventListener('click',e=>{ if(e.target===mnav||e.target.closest('a')){ m
 /* ---------- Movimiento: Lenis + GSAP ScrollTrigger (mejora progresiva) ---------- */
 function initMotion(){
   let lenis=null;
-  if(window.Lenis&&!RM&&!MOBILE){ try{ lenis=new Lenis({lerp:.09,smoothWheel:true,wheelMultiplier:1,touchMultiplier:1.2});
+  if(window.Lenis&&!RM&&!MOBILE&&!window.FX_LITE){ try{ lenis=new Lenis({lerp:.09,smoothWheel:true,wheelMultiplier:1,touchMultiplier:1.2});
       if(window.gsap&&window.ScrollTrigger){ lenis.on('scroll',ScrollTrigger.update); gsap.ticker.add(t=>lenis.raf(t*1000)); gsap.ticker.lagSmoothing(0); }
       else { const raf=t=>{ lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
       window.__fxLenis=lenis; document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{ const t=document.querySelector(a.getAttribute('href')); if(t){ e.preventDefault(); lenis.scrollTo(t,{offset:-80}); } }));
@@ -2841,8 +2860,8 @@ function initMotion(){
   ScrollTrigger.refresh();
 }
 /* ================= Evolución: cápsula 360°, partículas y transformación ================= */
-const LOW=MOBILE||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
-let QUALITY=1; try{ QUALITY=parseFloat(sessionStorage.getItem('farmix_q'))||1; }catch(_){}
+const LOW=!!window.FX_LITE||MOBILE||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
+let QUALITY=1; try{ QUALITY=parseFloat(sessionStorage.getItem('farmix_q'))||1; }catch(_){} if(window.FX_LITE) QUALITY=.55;
 const Perf={ watch(){ if(RM) return; let n=0, t0=0, slow=0; const f=t=>{ if(!t0){ t0=t; requestAnimationFrame(f); return; } const dt=t-t0; t0=t; n++; if(dt>26) slow++;
     if(n<120){ requestAnimationFrame(f); return; } if(slow/n>.35&&QUALITY>.55) this.lite(); };
   setTimeout(()=>requestAnimationFrame(f),3500); },
@@ -3140,7 +3159,7 @@ function fillStory(){ const p0=PRODS.find(x=>x.dest==='Pendiente'&&x.d>0)||PRODS
 
 /* ---------- Orquestación con GSAP ScrollTrigger ---------- */
 function initStory(){
-  fillStory(); Views.init(); BgParticles.init(); FxText.init();
+  fillStory(); Views.init(); if(!window.FX_LITE) BgParticles.init(); FxText.init();   /* modo ligero: sin el lienzo de partículas de fondo (se redibujaba en cada cuadro) */
   const acc=$('#accLogo'); if(acc) acc.innerHTML=LOGO_SVG(); const vc=document.querySelector('.venn .venn-core'); if(vc){ vc.innerHTML=LOGO_SVG(); vc.setAttribute('aria-label','FARMIX'); }
   CapsuleScene.init($('#stage3d'));
   const slogan=document.querySelector('.hero .slogan');
@@ -3233,7 +3252,7 @@ function curtain(){ if(RM||!window.gsap){ window.__introGo&&window.__introGo(); 
     <rect class="cl" x="1.5" y="1.5" width="37" height="37" rx="11.5" pathLength="1"/><path class="cl" d="M10 32V10h13M10 20h9" pathLength="1"/><path class="cl" d="M21 31 32 19M21 19l11 12" pathLength="1"/></svg></div>
     <div class="cur-word">${'FARMIX'.split('').map(l=>`<span>${l}</span>`).join('')}</div><div class="cur-sl">Medir. Analizar. Mejorar.</div><div class="cur-bar"><i></i></div></div>`;
   document.body.appendChild(c);
-  gsap.timeline()
+  gsap.timeline().timeScale(window.FX_LITE?2.6:1)   /* modo ligero: la cortina de entrada dura ~1 s */
     .to(c.querySelectorAll('.cl'),{strokeDashoffset:0,duration:.85,stagger:.14,ease:'power2.inOut'})
     .to(c.querySelector('.cur-bar i'),{scaleX:1,duration:2.1,ease:'power1.inOut'},0)
     .fromTo(c.querySelector('.cur-fill'),{opacity:0,scale:.86},{opacity:1,scale:1,duration:.6,ease:'back.out(1.8)'},'-=.15')
@@ -3831,7 +3850,7 @@ const Bins3D={
 };
 
 NormativeOrbit.build();
-const boot=()=>{ initMotion(); initStory(); Pro.init(); Theme.init(); MBar.init(); Explainer.init(); App.init(); Interactivas.init(); ExtLinks.init(); Perf.watch(); };
+const boot=()=>{ initMotion(); initStory(); Pro.init(); Theme.init(); MBar.init(); Explainer.init(); App.init(); Interactivas.init(); ExtLinks.init(); Perf.watch(); addEventListener('fx-lite',()=>Perf.lite()); };
 if(document.readyState==='complete') boot(); else addEventListener('load',boot);
 
 })();

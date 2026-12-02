@@ -86,7 +86,9 @@ async function leerZona(src, { prog = () => {}, alive = () => true } = {}) {
   // La tinta impresa (nombre, logos) contrasta mucho más que el relieve: se marca, se reemplaza por el tono del papel
   // y se vuelve a calcular el fondo; así no deja halos ni estelas al integrar.
   const mag = Float32Array.from(d, Math.abs).sort(), mad = mag[Math.floor(mag.length / 2)] || 1, lim = mad * 20;
-  const ink = new Float32Array(d.length); for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > lim) ink[i] = 1;
+  const sat = new Float32Array(d.length); for (let i = 0; i < d.length; i++) if (g[i] >= 250) sat[i] = 1;
+  const satD = blur(sat, W, H, 5);             // reflejo = mancha saturada grande (no el brillo fino del borde de un trazo)
+  const ink = new Float32Array(d.length); for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > lim || satD[i] > 0.85) ink[i] = 1;   // tinta o reflejo
   const inkW = blur(ink, W, H, 4);
   // tono del papel cerca de cada mancha: promedio local de lo que NO es tinta
   const gp = new Float32Array(g.length), wp = new Float32Array(g.length);
@@ -108,9 +110,15 @@ async function leerZona(src, { prog = () => {}, alive = () => true } = {}) {
     }
     await new Promise(r => setTimeout(r));
   }
+  for (const sg of [1, -1]) {                  // sombra directa (sin integrar): sirve para trazos finos y luz frontal
+    const sm = blur(Float32Array.from(d, v => sg * v), W, H, Math.max(1, Math.round(W / 250)));
+    cands.push({ sm, sep: toCanvas(sm, W, H, true), directa: true });
+  }
   cands.sort((a, b) => b.sep - a.sep);
   let best = null; const votos = {};
-  for (const cd of cands.slice(0, 4)) {          // solo las 4 reconstrucciones más prometedoras
+  const NI = 3, ND = 1;
+  const elegidos = [...cands.filter(c => !c.directa).slice(0, NI), ...cands.filter(c => c.directa).slice(0, ND)];
+  for (const cd of elegidos) {          // las 3 reconstrucciones integradas más prometedoras + la mejor sombra directa
     if (!alive()) break;
     prog('Leyendo el relieve…');
     const c = toCanvas(cd.sm, W, H);
@@ -125,7 +133,7 @@ async function leerZona(src, { prog = () => {}, alive = () => true } = {}) {
     }
     if (best.canvas !== c) c.width = c.height = 0;
     const tiene = f => Object.keys(votos).some(k2 => k2.startsWith(f + '|'));
-    if (tiene('lote') && tiene('vencimiento')) break;   // ya están los dos: no hace falta seguir
+    if (tiene('lote') && tiene('vencimiento') && (best.conf || 0) >= 70) break;   // ya están los dos y con buena confianza
   }
   if (best) {   // por campo, el valor más votado entre direcciones y modos de lectura
     const out = {}; for (const [k2, n] of Object.entries(votos)) { const [f, v] = k2.split('|'); if (!out[f] || n > out[f].n) out[f] = { n, v }; }

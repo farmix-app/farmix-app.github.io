@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><script>/* Modo ligero automático: en equipos antiguos o lentos se apagan los efectos pesados (3D, vidrio, animaciones
+   continuas, desplazamiento suavizado). El contenido y el diseño son los mismos. ?ligero=1 lo fuerza, ?ligero=0 lo quita. */
+(function(){try{var d=document.documentElement,n=navigator,c=n.connection||{},q=new URLSearchParams(location.search).get('ligero');
+if(q==='0'||q==='1')localStorage.setItem('fx_lite',q);var ls=localStorage.getItem('fx_lite');
+var auto=(n.deviceMemory&&n.deviceMemory<=3)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4)||c.saveData||/(^|-)2g|3g/.test(c.effectiveType||'')||(matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+var on=function(){d.classList.add('lite');window.FX_LITE=true;};
+if(ls==='1'||(ls!=='0'&&auto))on();
+/* prueba en vivo: si el equipo no sostiene ~40 cuadros por segundo, se activa (y se recuerda para la próxima vez) */
+if(!window.FX_LITE&&ls!=='0')addEventListener('load',function(){setTimeout(function(){if(document.hidden)return;var t=[],l=0,k=0;
+(function f(ts){if(document.hidden)return;if(l)t.push(ts-l);l=ts;if(++k<75)requestAnimationFrame(f);else{t.sort(function(a,b){return a-b});
+if(t[Math.floor(t.length*.6)]>25){localStorage.setItem('fx_lite','1');on();dispatchEvent(new Event('fx-lite'));}}})(performance.now());},900);});
+}catch(e){}})();</script>
+
 <meta charset="UTF-8">
 <meta name="farmix-version" content="1.0">
 <meta name="author" content="Alejandro Pacheco Montes">
@@ -600,6 +612,11 @@ body[data-sec="personal"]{--accent:#0891B2;--accent-2:#0E7490}
    reemplaza por un fondo casi opaco (mismo color) y las listas largas solo se dibujan cuando se ven. */
 @media (pointer:coarse){*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.tabbar,.topbar,.sheet,.auth-card{background:var(--bg,#f3f6f5)!important}html[data-theme=dark] .tabbar,html[data-theme=dark] .topbar,html[data-theme=dark] .sheet,html[data-theme=dark] .auth-card,.dark .tabbar,.dark .topbar,.dark .sheet{background:#0e1d1f!important}}
 .item,.lt-lote,.icard{content-visibility:auto;contain-intrinsic-size:auto 150px}
+
+/* Modo ligero (equipos antiguos): mismo diseño, sin lo que más cuesta dibujar */
+html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.12s!important;scroll-behavior:auto!important}
+html.lite{scroll-behavior:auto!important}
+html.lite .tabbar,html.lite .topbar,html.lite .sheet,html.lite .auth-card{background:var(--bg,#f3f6f5)!important}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Crect%20width=%2764%27%20height=%2764%27%20rx=%2715%27%20fill=%27%230A8F77%27/%3E%3Crect%20x=%2719%27%20y=%2713%27%20width=%279%27%20height=%2738%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3Crect%20x=%2719%27%20y=%2713%27%20width=%2728%27%20height=%279%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3Crect%20x=%2719%27%20y=%2729%27%20width=%2721%27%20height=%278%27%20rx=%272%27%20fill=%27%23FFFFFF%27/%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACNElEQVR4nOyXPWhTURTH/+f2SZLqIAi1g8VS/FjqJugiCO3QRRcXdVEEoaiD1lKLdnBQiZG2Dl2UDCqiq+BSwUVwUPpA0Tp0KAjFoJjSD15fXpu8np77aEuapMlL+pJQ6G+6796TnB/v3Xs5x0AO4eH+y4TlLmJqZ+AoEQxsAWZkCJiQ//rJ4FGnJ/Yye53WR096myINDXFJeAZVRCTepULqCq5FZ9YFwoN9HYrwBkRNqAHMPMWKLjo3H39WnoXC1Vol9/IRtRDzDW8cGbpzXl77W9QB2R8X5A1wN+oGd+sd3loq7NDefYidPotGY5f3nLDmMTmbLPobO5PGq/ExTDt2sbBWQ7ZhM0ow0nkOpw60oVy08MMvHzcPkNwGgUKoEzr3li6ZIPAlkLDmUC56D4z9nSoZ50tgcnY6b273034Ewfb4BHUXiKye/2zunezMmzPlm3/4PYHABY43t+TN3S0g8M+20Pb8AQIX8Mv+xj0oF18CS67rJwwL6SWUiy+BH/8T6Dh4eMPcowJXrOnj3FckkJJLJZeid3zQAtVkR2B7CFg5x6uS47apgDQMX6U2P1Es6PUvE0oq17WSrJLjVgidWwt8LyWg67ph8xOCRudWijku3Yq/qy7Q5Oy6y/RM2T0xk0Fx1BqmkfTt6DevM3LczIB0CUnUCGlI/qRCkQE99gTQO5i0w+qIbhxRZST5+xQttuP6fUs/U25AeKjvkpTLXbJwLND2nHicoUadW9EX2esrAAAA//8OYz6EAAAABklEQVQDAMoVurqA4Rg3AAAAAElFTkSuQmCC">
@@ -2155,7 +2172,7 @@ const LOGO=`<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><defs><line
 /* ================= Números animados ================= */
 function cnt(v,fmt){ const f=fmt==='money'?money(v):fmt==='kg'?kgf(v):Math.round(v).toLocaleString('es-CO');
   return `<span data-count="${+v||0}" data-fmt="${fmt||'int'}">${f}</span>`; }
-const sinMovimiento=()=>window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sinMovimiento=()=>!!window.FX_LITE||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 function animarNumeros(root){
   if(sinMovimiento()) return;
   root.querySelectorAll('[data-count]').forEach(el=>{ const fin=+el.dataset.count, fmt=el.dataset.fmt; if(!fin) return;
